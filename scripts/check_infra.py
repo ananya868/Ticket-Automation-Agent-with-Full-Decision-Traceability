@@ -10,6 +10,8 @@ Exit code is 0 when every required check passes, 1 otherwise. Optional checks
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import socket
 import sys
@@ -63,6 +65,32 @@ def check_redis(host: str, port: int, password: str | None) -> tuple[bool, str]:
         return False, f"{type(exc).__name__}: {exc}"
 
 
+def check_langfuse_auth(host: str) -> tuple[bool, str]:
+    """Actually authenticate, rather than only checking the keys are non-empty.
+
+    A present but wrong key pair looks identical to a correct one until the
+    first trace is silently dropped, so verify it here.
+    """
+    public = os.environ.get("LANGFUSE_PUBLIC_KEY", "")
+    secret = os.environ.get("LANGFUSE_SECRET_KEY", "")
+    if not (public and secret):
+        return False, "create a project in the Langfuse UI, then paste the keys"
+
+    token = base64.b64encode(f"{public}:{secret}".encode()).decode()
+    req = urllib.request.Request(
+        f"{host}/api/public/projects", headers={"Authorization": f"Basic {token}"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        names = [p.get("name", "?") for p in payload.get("data", [])]
+        return True, f"authenticated, project(s): {', '.join(names) or 'none'}"
+    except urllib.error.HTTPError as exc:
+        return False, f"rejected with HTTP {exc.code}, check the key pair"
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
 def redis_parts() -> tuple[str, int, str | None]:
     """Parse REDIS_URL of the form redis://[:password@]host:port[/db]."""
     url = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
@@ -90,10 +118,7 @@ def main() -> int:
             "set" if os.environ.get("OPENAI_API_KEY") else "missing from env and .env",
         )),
         ("Langfuse", False, check_http(f"{langfuse}/api/public/health")),
-        ("Langfuse keys", False, (
-            bool(os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY")),
-            "set" if os.environ.get("LANGFUSE_SECRET_KEY") else "create a project in the Langfuse UI, then paste the keys",
-        )),
+        ("Langfuse keys", False, check_langfuse_auth(langfuse)),
     ]
 
     failed_required = 0
