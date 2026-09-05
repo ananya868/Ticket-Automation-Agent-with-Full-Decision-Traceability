@@ -113,10 +113,14 @@ def main() -> int:
     checks: list[tuple[str, bool, tuple[bool, str]]] = [
         ("Qdrant", True, check_http(f"{qdrant}/readyz")),
         ("Redis", True, check_redis(host, port, password)),
-        ("OpenAI API key", True, (
-            bool(os.environ.get("OPENAI_API_KEY")),
-            "set" if os.environ.get("OPENAI_API_KEY") else "missing from env and .env",
-        )),
+        (
+            "OpenAI API key",
+            True,
+            (
+                bool(os.environ.get("OPENAI_API_KEY")),
+                "set" if os.environ.get("OPENAI_API_KEY") else "missing from env and .env",
+            ),
+        ),
         ("Langfuse", False, check_http(f"{langfuse}/api/public/health")),
         ("Langfuse keys", False, check_langfuse_auth(langfuse)),
     ]

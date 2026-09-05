@@ -18,8 +18,12 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# Live tests spend real money, so they are opt-in: run them with
+#   pytest -m live
+addopts = "-m 'not live'"
 markers = [
     "integration: needs the docker compose stack running",
+    "live: calls the real OpenAI API and costs money",
 ]
 
 [tool.ruff]
