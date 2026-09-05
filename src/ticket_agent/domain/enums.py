@@ -44,6 +44,16 @@ class Urgency(StrEnum):
     BLOCKING = "blocking"
 
 
+#: StrEnum members are not ordered, so severity comparisons use this explicitly
+#: rather than relying on declaration order.
+URGENCY_RANK: dict[str, int] = {
+    Urgency.LOW: 0,
+    Urgency.NORMAL: 1,
+    Urgency.HIGH: 2,
+    Urgency.BLOCKING: 3,
+}
+
+
 class AgentAction(StrEnum):
     """The 9 locked actions. This set does not grow without a scope change."""
 
