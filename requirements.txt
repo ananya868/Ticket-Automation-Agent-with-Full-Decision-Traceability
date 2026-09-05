@@ -1,0 +1,29 @@
+# Core pipeline
+langgraph>=0.2.60
+langchain-core>=0.3.29
+openai>=1.59.0
+
+# Schema enforcement and config
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
+python-dotenv>=1.0.1
+
+# Traceability store (Postgres)
+sqlalchemy>=2.0.36
+psycopg[binary]>=3.2.3
+
+# Retrieval and caching
+qdrant-client>=1.12.1
+redis>=5.2.1
+
+# Resilience
+tenacity>=9.0.0
+
+# Serving and UI
+fastapi>=0.115.6
+uvicorn[standard]>=0.34.0
+streamlit>=1.41.0
+pandas>=2.2.3
+
+# Observability
+langfuse>=2.57.0
