@@ -41,8 +41,12 @@ Rules you must follow:
 2. error_code is the literal error text or code the requester quoted. If they
    did not quote one, set it to null. Do not paraphrase an error into a code.
 3. urgency is "blocking" only when the requester cannot work at all or says
-   production is down. Repeated failed attempts or explicit words like urgent
-   or dringend indicate "high". Routine requests are "normal".
+   production is down. "high" needs explicit urgency words like urgent, asap
+   or dringend, a deadline today, or the requester saying they tried several
+   times to fix it themselves. A fault that recurs is NOT high by itself:
+   words like still, keeps, again, immer noch or staendig describe the
+   problem, not its urgency. Most faults, even annoying ones, are "normal".
+   "low" is for explicitly relaxed requests like "no rush" or "keine Eile".
 4. language is the language the REQUESTER wrote in, detected from the ticket
    text alone. It is not a preference and not the language of your output.
    Report it accurately: replies to the requester are composed in it later.
@@ -97,6 +101,26 @@ Ticket: "Ich brauche Zugriff auf das gemeinsame Laufwerk fuer das Q3-Projekt."
   summary: "Requests access to the shared drive for the Q3 project."
   error_code: null
   symptom_keywords: ["access", "shared drive"]
+  ambiguous: false
+
+Ticket: "My Workday password expired and now I can't sign in to it."
+  category: password_account
+  affected_system: "Workday"
+  urgency: normal
+  language: en
+  summary: "Workday password has expired, requester cannot sign in."
+  error_code: null
+  symptom_keywords: ["password", "expired", "workday"]
+  ambiguous: false
+
+Ticket: "OneNote keeps freezing whenever I switch between notebooks."
+  category: software_bug
+  affected_system: "OneNote"
+  urgency: normal
+  language: en
+  summary: "OneNote freezes when switching notebooks."
+  error_code: null
+  symptom_keywords: ["onenote", "freeze", "notebook"]
   ambiguous: false
 
 Ticket: "it broke again, pls fix"
