@@ -24,8 +24,9 @@ from ticket_agent.domain.ticket import (
     RawTicket,
     normalize_requester_id,
 )
-from ticket_agent.llm.client import LLMCallError, StructuredLLM
-from ticket_agent.llm.router import ModelRouter
+from ticket_agent.llm.client import LLMCallError, LLMResult, StructuredLLM
+from ticket_agent.llm.router import ModelRouter, RoutingDecision
+from ticket_agent.resilience.budget import CostBudget, estimate_call_cost
 
 SYSTEM_PROMPT = """\
 You read internal IT helpdesk tickets and extract structured fields.
@@ -177,6 +178,9 @@ class ExtractionOutcome(BaseModel):
     model_name: str
     routing_reason: str
     escalated: bool
+    #: Premium confirmation was attempted and failed, so the cheap-tier result
+    #: was kept instead of being discarded.
+    escalation_failed: bool = False
     input_tokens: int
     output_tokens: int
     cached_input_tokens: int
@@ -228,10 +232,12 @@ def to_extracted_ticket(extraction: TicketExtraction, ticket: RawTicket) -> Extr
         category=extraction.category,
         affected_system=extraction.affected_system or None,
         urgency=extraction.urgency,
-        summary=extraction.summary,
+        # Over-long answers are truncated rather than rejected, so an otherwise
+        # valid extraction does not cost the ticket its whole result.
+        summary=extraction.summary[:400],
         first_occurrence=_parse_first_occurrence(extraction.first_occurrence_iso, ticket),
         error_code=extraction.error_code or None,
-        symptom_keywords=extraction.symptom_keywords,
+        symptom_keywords=extraction.symptom_keywords[:12],
         language=extraction.language,
         # From the system, because it already knows them for certain.
         requester_identity=ticket.requester_identity,
@@ -242,37 +248,58 @@ def to_extracted_ticket(extraction: TicketExtraction, ticket: RawTicket) -> Extr
     )
 
 
+def _call(
+    llm: StructuredLLM,
+    budget: CostBudget | None,
+    *,
+    system: str,
+    user: str,
+    route: RoutingDecision,
+) -> LLMResult:
+    """One model call, refused up front if it could breach the cost ceiling."""
+    if budget is not None:
+        budget.ensure_affordable(
+            estimate_call_cost(route.model, system, user),
+            what=f"{route.tier.value} call to {route.model}",
+        )
+    result = llm.complete(
+        system=system, user=user, schema=TicketExtraction, model=route.model, tier=route.tier
+    )
+    if budget is not None:
+        budget.charge(result.cost_usd)
+    return result
+
+
 def extract(
     ticket: RawTicket,
     llm: StructuredLLM,
     router: ModelRouter | None = None,
     *,
     force_baseline: bool = False,
+    budget: CostBudget | None = None,
 ) -> ExtractionOutcome:
     """Extract the 12 fields, escalating tiers only when warranted.
 
     Costs from every attempt are summed, including a cheap attempt that was
     later superseded. Charging only for the winning call would understate the
     optimized pipeline and flatter the cost comparison.
+
+    With a `budget`, every call is checked against the per-ticket ceiling
+    before it is made, and `CostCeilingExceeded` is raised instead of calling.
+
+    If the premium confirmation fails but the cheap tier already produced a
+    valid answer, that answer is kept. Discarding it would send a blocking
+    ticket to the generic fallback queue and lose its urgency, which is worse
+    than acting on an unconfirmed read.
     """
     router = router or ModelRouter()
     system = SYSTEM_PROMPT
     user = build_user_prompt(ticket)
 
-    total_input = total_output = total_cached = 0
-    total_cost = total_latency = 0.0
-    attempts = 0
-
     if force_baseline:
         # Baseline run: premium for everything, no escalation logic at all.
         route = router.baseline()
-        result = llm.complete(
-            system=system,
-            user=user,
-            schema=TicketExtraction,
-            model=route.model,
-            tier=route.tier,
-        )
+        result = _call(llm, budget, system=system, user=user, route=route)
         return ExtractionOutcome(
             extracted=to_extracted_ticket(result.parsed, ticket),
             ambiguous=result.parsed.ambiguous,
@@ -288,53 +315,48 @@ def extract(
             attempts=1,
         )
 
+    spent: list[LLMResult] = []
     route = router.initial()
-    parse_failed = False
-    result = None
+    result: LLMResult | None = None
+    # Counted before the call, so a failed attempt still shows up in the audit
+    # record. An attempt that produced nothing is what a spend review needs.
+    attempts = 1
 
     try:
-        # Counted before the call, so a failed attempt still shows up in the
-        # audit record. An attempt that cost money and produced nothing is
-        # exactly what someone reviewing spend needs to see.
-        attempts += 1
-        result = llm.complete(
-            system=system,
-            user=user,
-            schema=TicketExtraction,
-            model=route.model,
-            tier=route.tier,
-        )
-        total_input += result.input_tokens
-        total_output += result.output_tokens
-        total_cached += result.cached_input_tokens
-        total_cost += result.cost_usd
-        total_latency += result.latency_ms
+        result = _call(llm, budget, system=system, user=user, route=route)
+        spent.append(result)
     except LLMCallError:
-        parse_failed = True
+        pass  # the escalation below is the recovery path for a failed cheap call
 
     escalation = router.escalation(
-        parse_failed=parse_failed,
+        parse_failed=result is None,
         model_flagged_ambiguous=bool(result and result.parsed.ambiguous),
         urgency=result.parsed.urgency if result else None,
     )
+    escalation_failed = False
 
     if escalation is not None:
-        premium = llm.complete(
-            system=system,
-            user=user,
-            schema=TicketExtraction,
-            model=escalation.model,
-            tier=escalation.tier,
-        )
         attempts += 1
-        total_input += premium.input_tokens
-        total_output += premium.output_tokens
-        total_cached += premium.cached_input_tokens
-        total_cost += premium.cost_usd
-        total_latency += premium.latency_ms
-        result, route = premium, escalation
-    elif result is None:  # pragma: no cover - escalation always covers this
-        raise LLMCallError("extraction failed and no escalation path was available")
+        try:
+            premium = _call(llm, budget, system=system, user=user, route=escalation)
+        except LLMCallError:
+            if result is None:
+                raise  # neither tier produced anything usable
+            escalation_failed = True
+            route = RoutingDecision(
+                model=route.model,
+                tier=route.tier,
+                reason=(
+                    f"{escalation.reason}, but the premium tier failed, so the "
+                    f"cheap-tier result was kept"
+                ),
+            )
+        else:
+            spent.append(premium)
+            result, route = premium, escalation
+
+    if result is None:  # pragma: no cover - a failed cheap call always escalates
+        raise LLMCallError("extraction produced no result and no escalation ran")
 
     return ExtractionOutcome(
         extracted=to_extracted_ticket(result.parsed, ticket),
@@ -342,11 +364,12 @@ def extract(
         model_tier=result.tier,
         model_name=result.model,
         routing_reason=route.reason,
-        escalated=escalation is not None,
-        input_tokens=total_input,
-        output_tokens=total_output,
-        cached_input_tokens=total_cached,
-        cost_usd=total_cost,
-        latency_ms=total_latency,
+        escalated=escalation is not None and not escalation_failed,
+        escalation_failed=escalation_failed,
+        input_tokens=sum(r.input_tokens for r in spent),
+        output_tokens=sum(r.output_tokens for r in spent),
+        cached_input_tokens=sum(r.cached_input_tokens for r in spent),
+        cost_usd=sum(r.cost_usd for r in spent),
+        latency_ms=sum(r.latency_ms for r in spent),
         attempts=attempts,
     )

@@ -96,7 +96,14 @@ class TraceStore:
     """Append-only store for decision audit records."""
 
     def __init__(self, engine: Engine | None = None) -> None:
-        self._engine = engine or create_engine(get_settings().trace_db_url, pool_pre_ping=True)
+        # Explicit connect timeout: the driver default blocks for about two
+        # minutes on an unreachable host, which would stall every ticket long
+        # after a retry or breaker should have taken over.
+        self._engine = engine or create_engine(
+            get_settings().trace_db_url,
+            pool_pre_ping=True,
+            connect_args={"connect_timeout": 5},
+        )
         self._session_factory = sessionmaker(bind=self._engine, expire_on_commit=False)
 
     @property

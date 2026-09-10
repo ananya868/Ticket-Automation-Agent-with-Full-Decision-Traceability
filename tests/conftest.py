@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import create_engine, text
 
+from ticket_agent.config import get_settings
 from ticket_agent.domain.decision import DecisionOutcome, FactorResult, RetrievedItem
 from ticket_agent.domain.enums import (
     AgentAction,
@@ -15,6 +18,12 @@ from ticket_agent.domain.enums import (
     Urgency,
 )
 from ticket_agent.domain.ticket import ExtractedTicket, normalize_requester_id
+from ticket_agent.traceability.store import TraceStore
+
+#: Seconds to wait for Postgres before giving up. Without it the driver blocks
+#: for about two minutes per connection attempt on a dead host, which turned a
+#: stopped Docker daemon into a test run that looked hung.
+DB_CONNECT_TIMEOUT = 3
 
 
 def all_factors(triggered: set[DecisionFactor] | None = None) -> list[FactorResult]:
@@ -29,6 +38,45 @@ def all_factors(triggered: set[DecisionFactor] | None = None) -> list[FactorResu
         )
         for factor in DecisionFactor
     ]
+
+
+@pytest.fixture(scope="session")
+def trace_db_url() -> str:
+    """Probe Postgres once per run, and skip integration tests fast if it is down."""
+    url = get_settings().trace_db_url
+    probe = create_engine(url, connect_args={"connect_timeout": DB_CONNECT_TIMEOUT})
+    try:
+        with probe.connect():
+            pass
+    except Exception as exc:
+        pytest.skip(
+            f"traceability Postgres not reachable ({type(exc).__name__}). "
+            f"Start it with: docker compose --profile core --profile langfuse up -d"
+        )
+    finally:
+        probe.dispose()
+    return url
+
+
+@pytest.fixture(scope="module")
+def store(trace_db_url: str) -> TraceStore:
+    """A real trace store bound to a throwaway schema, one per test module."""
+    schema = f"test_{uuid.uuid4().hex[:10]}"
+    admin = create_engine(trace_db_url, connect_args={"connect_timeout": DB_CONNECT_TIMEOUT})
+    with admin.begin() as conn:
+        conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    scoped = create_engine(
+        trace_db_url,
+        connect_args={"options": f"-csearch_path={schema}", "connect_timeout": DB_CONNECT_TIMEOUT},
+        pool_pre_ping=True,
+    )
+    trace_store = TraceStore(engine=scoped)
+    trace_store.create_schema()
+    yield trace_store
+    scoped.dispose()
+    with admin.begin() as conn:
+        conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+    admin.dispose()
 
 
 @pytest.fixture

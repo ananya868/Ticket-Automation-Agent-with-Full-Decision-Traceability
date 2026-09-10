@@ -13,6 +13,7 @@ money.
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Protocol, TypeVar
 
@@ -23,9 +24,60 @@ from ticket_agent.llm.pricing import estimate_cost
 
 T = TypeVar("T", bound=BaseModel)
 
+#: OpenAI puts the wait in the message text, e.g. "Please try again in 1.846s".
+_RETRY_IN = re.compile(r"try again in ([\d.]+)\s*(ms|s)\b", re.IGNORECASE)
+
 
 class LLMCallError(RuntimeError):
-    """A model call failed or returned something unusable."""
+    """A model call failed or returned something unusable.
+
+    `retryable` separates a transient failure worth retrying (rate limit,
+    timeout, server error, dropped connection) from one that fails the same way
+    every time (malformed output, refusal, rejected credentials). Retrying the
+    second kind only spends time and money on the same answer.
+
+    `retry_after` carries the provider's own wait hint in seconds, when given.
+    """
+
+    def __init__(
+        self, message: str, *, retryable: bool = False, retry_after: float | None = None
+    ) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+        self.retry_after = retry_after
+
+
+def classify_failure(exc: BaseException) -> tuple[bool, float | None]:
+    """Is this failure transient, and did the provider say when to retry?"""
+    import openai
+
+    transient = (
+        openai.RateLimitError,
+        openai.APITimeoutError,
+        openai.APIConnectionError,
+        openai.InternalServerError,
+    )
+    retryable = isinstance(exc, transient) or (
+        isinstance(exc, openai.APIStatusError) and getattr(exc, "status_code", 0) >= 500
+    )
+    return retryable, _retry_after_seconds(exc)
+
+
+def _retry_after_seconds(exc: BaseException) -> float | None:
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    if headers is not None:
+        for key, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+            raw = headers.get(key)
+            if raw:
+                try:
+                    return float(raw) * scale
+                except ValueError:
+                    pass
+    match = _RETRY_IN.search(str(exc))
+    if match:
+        value = float(match.group(1))
+        return value / 1000 if match.group(2).lower() == "ms" else value
+    return None
 
 
 class LLMResult[T: BaseModel](BaseModel):
@@ -84,7 +136,11 @@ class OpenAIStructuredLLM:
             settings = get_settings()
             if not settings.openai_api_key:
                 raise LLMCallError("OPENAI_API_KEY is not set")
-            kwargs = {"api_key": settings.openai_api_key, "timeout": timeout}
+            # The SDK retries twice by default, silently. Those retries cannot
+            # be counted, timed, or attributed, and in the first evaluation two
+            # rate-limited tickets failed after them anyway. Retrying belongs to
+            # the resilience layer, where every retry is visible.
+            kwargs = {"api_key": settings.openai_api_key, "timeout": timeout, "max_retries": 0}
             if settings.openai_base_url:
                 kwargs["base_url"] = settings.openai_base_url
             client = OpenAI(**kwargs)
@@ -116,13 +172,18 @@ class OpenAIStructuredLLM:
                 temperature=temperature,
             )
         except Exception as exc:
-            raise LLMCallError(f"{model} call failed: {exc}") from exc
+            retryable, retry_after = classify_failure(exc)
+            raise LLMCallError(
+                f"{model} call failed: {exc}", retryable=retryable, retry_after=retry_after
+            ) from exc
 
         latency_ms = (time.perf_counter() - started) * 1000
 
         choice = response.choices[0]
         parsed = choice.message.parsed
         if parsed is None:
+            # Not retryable on the same model: it would likely refuse or
+            # misformat again. The escalation path tries a different model.
             refusal = getattr(choice.message, "refusal", None)
             raise LLMCallError(
                 f"{model} returned no parsed object" + (f", refusal: {refusal}" if refusal else "")

@@ -11,9 +11,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 
-from ticket_agent.config import get_settings
 from ticket_agent.domain.decision import DecisionOutcome
 from ticket_agent.domain.enums import AgentAction, DecisionFactor
 from ticket_agent.domain.ticket import ExtractedTicket
@@ -24,30 +23,6 @@ from ticket_agent.traceability.store import (
 )
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture(scope="module")
-def store() -> TraceStore:
-    """A store bound to a temporary schema, dropped when the module finishes."""
-    schema = f"test_trace_{uuid.uuid4().hex[:8]}"
-    url = get_settings().trace_db_url
-    engine = create_engine(url, pool_pre_ping=True)
-    try:
-        with engine.begin() as conn:
-            conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-    except Exception as exc:  # pragma: no cover
-        pytest.skip(f"traceability Postgres not reachable: {exc}")
-
-    scoped = create_engine(
-        url, connect_args={"options": f"-csearch_path={schema}"}, pool_pre_ping=True
-    )
-    trace_store = TraceStore(engine=scoped)
-    trace_store.create_schema()
-    yield trace_store
-    scoped.dispose()
-    with engine.begin() as conn:
-        conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-    engine.dispose()
 
 
 class TestRecording:

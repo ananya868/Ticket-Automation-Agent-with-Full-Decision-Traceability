@@ -8,13 +8,10 @@ reasoning without the original ticket in front of them.
 
 from __future__ import annotations
 
-import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import create_engine, text
 
-from ticket_agent.config import get_settings
 from ticket_agent.decision.context import (
     DecisionContext,
     KBMatch,
@@ -23,34 +20,10 @@ from ticket_agent.decision.context import (
 )
 from ticket_agent.decision.engine import decide
 from ticket_agent.domain.enums import AgentAction, DecisionFactor, IssueCategory, Urgency
-from ticket_agent.traceability.store import TraceStore
 
 pytestmark = pytest.mark.integration
 
 NOW = datetime(2026, 9, 5, 12, 0, tzinfo=UTC)
-
-
-@pytest.fixture(scope="module")
-def store() -> TraceStore:
-    schema = f"test_e2e_{uuid.uuid4().hex[:8]}"
-    url = get_settings().trace_db_url
-    admin = create_engine(url, pool_pre_ping=True)
-    try:
-        with admin.begin() as conn:
-            conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-    except Exception as exc:  # pragma: no cover
-        pytest.skip(f"traceability Postgres not reachable: {exc}")
-
-    scoped = create_engine(
-        url, connect_args={"options": f"-csearch_path={schema}"}, pool_pre_ping=True
-    )
-    trace_store = TraceStore(engine=scoped)
-    trace_store.create_schema()
-    yield trace_store
-    scoped.dispose()
-    with admin.begin() as conn:
-        conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-    admin.dispose()
 
 
 def test_every_action_the_engine_can_pick_is_recordable(store, extracted):
