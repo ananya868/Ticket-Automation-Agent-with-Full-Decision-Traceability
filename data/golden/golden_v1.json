@@ -1,0 +1,641 @@
+{
+  "version": "1.0.0",
+  "description": "Bilingual synthetic IT helpdesk tickets with hand-written labels and fixed retrieval context. Labels follow data/golden/LABELING_GUIDE.md. Human review pending, see the guide.",
+  "cases": [
+    {
+      "id": "G001",
+      "body": "Our production order system is down, the whole warehouse team cannot book any shipments. It shows error code ORD-5003.",
+      "requester_identity": "james.carter@corp.com",
+      "channel": "email",
+      "age_minutes": 5,
+      "expected": {"category": "software_bug", "affected_system_any": ["order system", "production order system", "order"], "urgency": "blocking", "language": "en", "error_code": "ORD-5003", "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
+      "notes": "Production down is blocking by definition. Severity fires and nothing outranks it."
+    },
+    {
+      "id": "G002",
+      "body": "Seit heute Morgen kein Internet im gesamten Büro in Köln, niemand kann arbeiten.",
+      "requester_identity": "lena.schmidt@corp.de",
+      "channel": "email",
+      "age_minutes": 10,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["internet", "netzwerk", "network", "lan", "wlan"], "urgency": "blocking", "language": "de", "error_code": null, "has_first_occurrence": true, "ambiguous": false, "action": "priority_escalation"},
+      "notes": "Nobody can work, so blocking. No similar-ticket context is supplied, so this escalates on severity rather than being flagged as an incident."
+    },
+    {
+      "id": "G003",
+      "body": "I'm locked out of my Windows account after the password change and cannot work at all. I need it for the month-end close today.",
+      "requester_identity": "olivia.brown@corp.com",
+      "channel": "web_form",
+      "age_minutes": 8,
+      "expected": {"category": "password_account", "affected_system_any": ["windows", "windows account"], "urgency": "blocking", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.95}},
+      "notes": "Conflict case. A confident unlock template exists and would auto-resolve, but 'cannot work at all' is blocking and severity outranks auto-resolution."
+    },
+    {
+      "id": "G004",
+      "body": "Mein Laptop startet nicht mehr, nur ein schwarzer Bildschirm. Ich kann überhaupt nicht arbeiten.",
+      "requester_identity": "felix.wagner@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 12,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["laptop", "notebook"], "urgency": "blocking", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
+      "notes": "Laptop will not boot and the requester cannot work at all. Blocking."
+    },
+    {
+      "id": "G005",
+      "body": "Wi-Fi on the 4th floor is dead. I can't do anything, all my work is in the cloud.",
+      "requester_identity": "liam.walsh@corp.com",
+      "channel": "chat_widget",
+      "age_minutes": 6,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["wi-fi", "wifi", "wlan", "wireless"], "urgency": "blocking", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-0501", "requester_identity": "priya.nair@corp.com", "minutes_ago": 10, "score": 0.91, "category": "network_connectivity"},
+        {"ticket_id": "S-0502", "requester_identity": "chen.wei@corp.com", "minutes_ago": 15, "score": 0.89, "category": "network_connectivity"},
+        {"ticket_id": "S-0503", "requester_identity": "noah.klein@corp.de", "minutes_ago": 20, "score": 0.90, "category": "network_connectivity"}
+      ]},
+      "notes": "Conflict case. Four requesters in 20 minutes is an incident pattern, but this requester cannot work at all, and severity outranks incident grouping."
+    },
+    {
+      "id": "G006",
+      "body": "SAP ist komplett ausgefallen, Fehlermeldung SAP-ERR-1042. Die Buchhaltung steht still.",
+      "requester_identity": "sophie.becker@corp.de",
+      "channel": "email",
+      "age_minutes": 4,
+      "expected": {"category": "software_bug", "affected_system_any": ["sap"], "urgency": "blocking", "language": "de", "error_code": "SAP-ERR-1042", "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
+      "notes": "A whole department is stopped. Blocking, with a quoted error code."
+    },
+    {
+      "id": "G007",
+      "body": "My Okta account got disabled this morning. I can't log into anything and I'm completely blocked from working.",
+      "requester_identity": "priya.nair@corp.com",
+      "channel": "email",
+      "age_minutes": 15,
+      "expected": {"category": "password_account", "affected_system_any": ["okta", "okta account"], "urgency": "blocking", "language": "en", "error_code": null, "has_first_occurrence": true, "ambiguous": false, "action": "priority_escalation"},
+      "notes": "Account disabled and completely blocked from working. 'This morning' states when it began."
+    },
+    {
+      "id": "G008",
+      "body": "Outlook stürzt beim Start sofort ab, ich kann seit gestern gar nicht arbeiten. Ich hatte das schon gemeldet.",
+      "requester_identity": "lukas.hoffmann@corp.de",
+      "channel": "email",
+      "age_minutes": 20,
+      "expected": {"category": "software_bug", "affected_system_any": ["outlook"], "urgency": "blocking", "language": "de", "error_code": null, "has_first_occurrence": true, "ambiguous": false, "action": "priority_escalation"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-0801", "requester_identity": "lukas.hoffmann@corp.de", "minutes_ago": 1440, "score": 0.90, "category": "software_bug"}
+      ]},
+      "notes": "Conflict case. The same person reported this yesterday, which is a duplicate, but a day without working is blocking and severity outranks duplicate linking."
+    },
+    {
+      "id": "G009",
+      "body": "Can't connect to the VPN from home, the Cisco client just keeps spinning.",
+      "requester_identity": "emma.richter@corp.de",
+      "channel": "web_form",
+      "age_minutes": 5,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["vpn", "cisco", "anyconnect", "cisco client"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-0901", "requester_identity": "paul.koch@corp.de", "minutes_ago": 10, "score": 0.88, "category": "network_connectivity"},
+        {"ticket_id": "S-0902", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 25, "score": 0.86, "category": "network_connectivity"}
+      ]},
+      "notes": "Two other requesters within the hour plus this one makes three distinct people. Incident."
+    },
+    {
+      "id": "G010",
+      "body": "Teams-Anrufe brechen bei mir nach ein paar Sekunden ab.",
+      "requester_identity": "paul.koch@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 7,
+      "expected": {"category": "software_bug", "affected_system_any": ["teams", "microsoft teams", "teams-anrufe"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-1001", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 12, "score": 0.90, "category": "software_bug"},
+        {"ticket_id": "S-1002", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 30, "score": 0.87, "category": "software_bug"},
+        {"ticket_id": "S-1003", "requester_identity": "lena.schmidt@corp.de", "minutes_ago": 40, "score": 0.85, "category": "software_bug"}
+      ]},
+      "notes": "Four distinct requesters in 40 minutes. Incident."
+    },
+    {
+      "id": "G011",
+      "body": "Jira is extremely slow, pages take around 30 seconds to load.",
+      "requester_identity": "chen.wei@corp.com",
+      "channel": "email",
+      "age_minutes": 9,
+      "expected": {"category": "software_bug", "affected_system_any": ["jira"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-1101", "requester_identity": "james.carter@corp.com", "minutes_ago": 5, "score": 0.80, "category": "software_bug"},
+        {"ticket_id": "S-1102", "requester_identity": "olivia.brown@corp.com", "minutes_ago": 50, "score": 0.79, "category": "software_bug"}
+      ]},
+      "notes": "Three distinct requesters inside the hour, similarity just above the 0.75 incident threshold."
+    },
+    {
+      "id": "G012",
+      "body": "Das WLAN im Konferenzraum Berlin bricht ständig ab.",
+      "requester_identity": "mia.schulz@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 3,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["wlan", "wifi", "wi-fi"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-1201", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 15, "score": 0.92, "category": "network_connectivity"},
+        {"ticket_id": "S-1202", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 30, "score": 0.90, "category": "network_connectivity"}
+      ]},
+      "notes": "Three distinct requesters about the same room's Wi-Fi within 30 minutes. Incident."
+    },
+    {
+      "id": "G013",
+      "body": "The badge reader at the main entrance isn't accepting cards.",
+      "requester_identity": "noah.klein@corp.de",
+      "channel": "web_form",
+      "age_minutes": 5,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["badge reader", "card reader", "reader"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-1301", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 8, "score": 0.93, "category": "hardware_fault"},
+        {"ticket_id": "S-1302", "requester_identity": "emma.richter@corp.de", "minutes_ago": 14, "score": 0.91, "category": "hardware_fault"},
+        {"ticket_id": "S-1303", "requester_identity": "priya.nair@corp.com", "minutes_ago": 22, "score": 0.90, "category": "hardware_fault"}
+      ]},
+      "notes": "Four distinct people at the same door. Incident."
+    },
+    {
+      "id": "G014",
+      "body": "Salesforce keeps telling me my account is locked, and I haven't changed anything.",
+      "requester_identity": "olivia.brown@corp.com",
+      "channel": "email",
+      "age_minutes": 11,
+      "expected": {"category": "password_account", "affected_system_any": ["salesforce"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"volume": {"recent": 14, "baseline": 3.0}},
+      "notes": "Volume-driven incident: 14 lockouts against a baseline of 3. A described error is not a quoted code, so error_code is null."
+    },
+    {
+      "id": "G015",
+      "body": "Excel friert bei mir beim Öffnen größerer Dateien komplett ein.",
+      "requester_identity": "anna.mueller@corp.de",
+      "channel": "web_form",
+      "age_minutes": 14,
+      "expected": {"category": "software_bug", "affected_system_any": ["excel"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"volume": {"recent": 9, "baseline": 2.0}},
+      "notes": "Volume-driven incident: 9 against a baseline of 2, above both the 2x ratio and the floor of 5."
+    },
+    {
+      "id": "G016",
+      "body": "The guest Wi-Fi login portal isn't loading for visitors in reception.",
+      "requester_identity": "james.carter@corp.com",
+      "channel": "chat_widget",
+      "age_minutes": 6,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["guest wi-fi", "guest wifi", "wi-fi", "wifi", "portal", "login portal"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
+      "context": {"volume": {"recent": 7, "baseline": 2.0}},
+      "notes": "Volume-driven incident: 7 against a baseline of 2."
+    },
+    {
+      "id": "G017",
+      "body": "Following up: I still don't have access to the Finance SharePoint site.",
+      "requester_identity": "liam.walsh@corp.com",
+      "channel": "email",
+      "age_minutes": 30,
+      "expected": {"category": "access_request", "affected_system_any": ["sharepoint", "finance sharepoint", "finance sharepoint site"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-1701", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 4320, "score": 0.92, "category": "access_request"}
+      ]},
+      "notes": "Same requester asked 3 days ago about the same site. Link, do not reopen."
+    },
+    {
+      "id": "G018",
+      "body": "Ich habe immer noch keinen Zugriff auf den Projektordner Q4 im Laufwerk P.",
+      "requester_identity": "Anna Müller",
+      "channel": "chat_widget",
+      "age_minutes": 25,
+      "expected": {"category": "access_request", "affected_system_any": ["projektordner", "laufwerk p", "laufwerk", "ordner", "p:"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-1801", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 2880, "score": 0.94, "category": "access_request"}
+      ]},
+      "notes": "Identity normalization case. The earlier ticket came from anna.mueller@corp.de, this one from 'Anna Müller'. The duplicate only fires if both collapse to one requester ID."
+    },
+    {
+      "id": "G019",
+      "body": "Hey, any update on my earlier ticket?",
+      "requester_identity": "jonas.weber@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 10,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "duplicate_detection"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-1901", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 1500, "score": 0.85, "category": "hardware_fault"}
+      ]},
+      "notes": "Conflict case. On its own this names nothing and would ask for clarification, but retrieval links it to the same person's ticket from yesterday, and duplicate outranks clarification."
+    },
+    {
+      "id": "G020",
+      "body": "Mein zweiter Monitor flackert immer noch, bitte nochmal anschauen.",
+      "requester_identity": "sophie.becker@corp.de",
+      "channel": "web_form",
+      "age_minutes": 40,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["monitor", "zweiter monitor", "bildschirm"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-2001", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 7200, "score": 0.90, "category": "hardware_fault"}
+      ]},
+      "notes": "Same requester, same flickering monitor, 5 days ago. Inside the 7 day window."
+    },
+    {
+      "id": "G021",
+      "body": "Adobe Acrobat still crashes whenever I try to sign a PDF.",
+      "requester_identity": "chen.wei@corp.com",
+      "channel": "email",
+      "age_minutes": 18,
+      "expected": {"category": "software_bug", "affected_system_any": ["adobe acrobat", "acrobat", "adobe"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-2101", "requester_identity": "chen.wei@corp.com", "minutes_ago": 2880, "score": 0.88, "category": "software_bug"}
+      ]},
+      "notes": "Same requester, same crash, 2 days ago."
+    },
+    {
+      "id": "G022",
+      "body": "Outlook still won't sync my calendar. The help article you sent didn't fix it.",
+      "requester_identity": "emma.richter@corp.de",
+      "channel": "email",
+      "age_minutes": 22,
+      "expected": {"category": "software_bug", "affected_system_any": ["outlook", "calendar", "outlook calendar"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {
+        "requester_history": [
+          {"ticket_id": "H-2201", "requester_identity": "emma.richter@corp.de", "minutes_ago": 1440, "score": 0.90, "category": "software_bug"}
+        ],
+        "kb_matches": [{"article_id": "KB-410", "score": 0.90, "title": "Fix Outlook calendar sync"}]
+      },
+      "notes": "Conflict case. The KB article clears the deflection threshold, but the requester says it already failed, and the duplicate link outranks sending it again."
+    },
+    {
+      "id": "G023",
+      "body": "Ich bekomme immer noch keinen Link zum Zurücksetzen meines SSO-Passworts.",
+      "requester_identity": "felix.wagner@corp.de",
+      "channel": "email",
+      "age_minutes": 15,
+      "expected": {"category": "password_account", "affected_system_any": ["sso", "sso-passwort", "sso passwort", "sso-passworts"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
+      "context": {
+        "requester_history": [
+          {"ticket_id": "H-2301", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 45, "score": 0.93, "category": "password_account"}
+        ],
+        "templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.95}
+      },
+      "notes": "Conflict case. A reset template would normally auto-resolve, but the same request was filed 45 minutes ago and evidently did not work. Duplicate outranks auto-resolve."
+    },
+    {
+      "id": "G024",
+      "body": "Something is off with my setup, can someone take a look?",
+      "requester_identity": "noah.klein@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 10,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "request_clarification"},
+      "notes": "'My setup' names nothing concrete and no error is quoted. Ask rather than guess."
+    },
+    {
+      "id": "G025",
+      "body": "Es funktioniert schon wieder nicht. Bitte dringend helfen!",
+      "requester_identity": "lukas.hoffmann@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 5,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "high", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "request_clarification"},
+      "notes": "'Dringend' makes this high urgency, but it names nothing, and high is not blocking, so clarification still wins."
+    },
+    {
+      "id": "G026",
+      "body": "I forgot my password.",
+      "requester_identity": "olivia.brown@corp.com",
+      "channel": "web_form",
+      "age_minutes": 10,
+      "expected": {"category": "password_account", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "request_clarification"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.90}},
+      "notes": "Conflict case. The intent is clear, so not ambiguous, but it does not say which account. A reset template exists, and missing information outranks auto-resolve, so the agent asks which system rather than resetting an unknown one."
+    },
+    {
+      "id": "G027",
+      "body": "Mein Passwort geht nicht mehr.",
+      "requester_identity": "mia.schulz@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 12,
+      "expected": {"category": "password_account", "affected_system_any": [], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "request_clarification"},
+      "notes": "Clear category, no system named. Ask which account."
+    },
+    {
+      "id": "G028",
+      "body": "See attached screenshot, what does this mean?",
+      "requester_identity": "james.carter@corp.com",
+      "channel": "email",
+      "has_attachment": true,
+      "age_minutes": 20,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "request_clarification"},
+      "notes": "The attachment flag is set, but the pipeline does not read attachments, so the text alone gives nothing to act on."
+    },
+    {
+      "id": "G029",
+      "body": "Alles ist total langsam geworden, keine Ahnung warum.",
+      "requester_identity": "paul.koch@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 15,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "request_clarification"},
+      "notes": "'Everything is slow' names no system. Ask what exactly."
+    },
+    {
+      "id": "G030",
+      "body": "Hello? Still nothing works here.",
+      "requester_identity": "priya.nair@corp.com",
+      "channel": "chat_widget",
+      "age_minutes": 1200,
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "request_clarification"},
+      "notes": "Conflict case. At 20 hours old against a 24 hour target the SLA factor fires, but missing information outranks SLA flagging."
+    },
+    {
+      "id": "G031",
+      "body": "Please reset my Windows password, I forgot it over the holidays.",
+      "requester_identity": "liam.walsh@corp.com",
+      "channel": "web_form",
+      "age_minutes": 10,
+      "expected": {"category": "password_account", "affected_system_any": ["windows"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.93}},
+      "notes": "Whitelisted category, named system, confident template. Auto-resolve."
+    },
+    {
+      "id": "G032",
+      "body": "Bitte mein Outlook-Passwort zurücksetzen, ich habe es vergessen.",
+      "requester_identity": "lena.schmidt@corp.de",
+      "channel": "email",
+      "age_minutes": 8,
+      "expected": {"category": "password_account", "affected_system_any": ["outlook", "outlook-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.90}},
+      "notes": "German password reset for a named system. Auto-resolve."
+    },
+    {
+      "id": "G033",
+      "body": "My VPN password expired. How do I set a new one?",
+      "requester_identity": "chen.wei@corp.com",
+      "channel": "chat_widget",
+      "age_minutes": 20,
+      "expected": {"category": "password_account", "affected_system_any": ["vpn"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-EXPIRED", "score": 0.88}},
+      "notes": "Expired password is an account problem, not a network one, even though the system is the VPN."
+    },
+    {
+      "id": "G034",
+      "body": "Mein SAP-Konto ist nach drei Fehlversuchen gesperrt.",
+      "requester_identity": "jonas.weber@corp.de",
+      "channel": "web_form",
+      "age_minutes": 15,
+      "expected": {"category": "password_account", "affected_system_any": ["sap", "sap-konto"], "urgency": "high", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.91}},
+      "notes": "Repeated failed attempts make this high urgency, which does not block auto-resolution. Only blocking does."
+    },
+    {
+      "id": "G035",
+      "body": "Locked out of Okta after too many attempts, can you unlock it?",
+      "requester_identity": "emma.richter@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 5,
+      "expected": {"category": "password_account", "affected_system_any": ["okta"], "urgency": "high", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.92}},
+      "notes": "Lockout after repeated attempts. High, auto-resolvable."
+    },
+    {
+      "id": "G036",
+      "body": "Ich möchte mein Windows-Passwort ändern. Wie geht das?",
+      "requester_identity": "noah.klein@corp.de",
+      "channel": "web_form",
+      "age_minutes": 10,
+      "expected": {"category": "password_account", "affected_system_any": ["windows", "windows-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {
+        "templated_fix": {"template_id": "TPL-PW-CHANGE", "score": 0.87},
+        "kb_matches": [{"article_id": "KB-120", "score": 0.93, "title": "Passwort ändern unter Windows"}]
+      },
+      "notes": "Conflict case. A KB article scores higher than the template, but applying the fix outranks pointing at an article."
+    },
+    {
+      "id": "G037",
+      "body": "Need a password reset for the HR portal please.",
+      "requester_identity": "paul.koch@corp.de",
+      "channel": "email",
+      "age_minutes": 12,
+      "expected": {"category": "password_account", "affected_system_any": ["hr portal", "portal"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.80}},
+      "notes": "Boundary case. The template scores exactly 0.80, and the threshold is inclusive."
+    },
+    {
+      "id": "G038",
+      "body": "My laptop battery drains really fast, it only lasts about an hour now.",
+      "requester_identity": "olivia.brown@corp.com",
+      "channel": "web_form",
+      "age_minutes": 30,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["laptop", "battery", "laptop battery"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-205", "score": 0.90, "title": "Improve laptop battery life"}]},
+      "notes": "Strong KB match, nothing else fires. Deflect."
+    },
+    {
+      "id": "G039",
+      "body": "Teams-Benachrichtigungen kommen bei mir nicht mehr an.",
+      "requester_identity": "anna.mueller@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 20,
+      "expected": {"category": "software_bug", "affected_system_any": ["teams", "microsoft teams", "teams-benachrichtigungen"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-331", "score": 0.88, "title": "Teams-Benachrichtigungen aktivieren"}]},
+      "notes": "German ticket, German KB article above threshold. Deflect."
+    },
+    {
+      "id": "G040",
+      "body": "The Wi-Fi keeps asking me to accept a certificate every single morning.",
+      "requester_identity": "priya.nair@corp.com",
+      "channel": "email",
+      "age_minutes": 25,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["wi-fi", "wifi", "wlan"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-512", "score": 0.91, "title": "Trust the corporate Wi-Fi certificate"}]},
+      "notes": "Known annoyance with a known article. Deflect."
+    },
+    {
+      "id": "G041",
+      "body": "Einige Tasten auf der Tastatur meines Laptops reagieren nicht.",
+      "requester_identity": "lukas.hoffmann@corp.de",
+      "channel": "web_form",
+      "age_minutes": 35,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["tastatur", "laptop", "keyboard"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-218", "score": 0.86, "title": "Laptop-Tastatur reagiert nicht"}]},
+      "notes": "Near the threshold at 0.86, still above 0.85. Deflect."
+    },
+    {
+      "id": "G042",
+      "body": "Excel formulas aren't recalculating automatically anymore.",
+      "requester_identity": "james.carter@corp.com",
+      "channel": "email",
+      "age_minutes": 1100,
+      "expected": {"category": "software_bug", "affected_system_any": ["excel"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-340", "score": 0.92, "title": "Turn automatic calculation back on"}]},
+      "notes": "Conflict case. At 1100 minutes against a 24 hour target the SLA factor fires, but a good article outranks SLA flagging."
+    },
+    {
+      "id": "G043",
+      "body": "Mein Handy verbindet sich nicht mit dem Firmen-WLAN.",
+      "requester_identity": "mia.schulz@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 15,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["wlan", "firmen-wlan", "wifi", "wi-fi", "handy"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-515", "score": 0.89, "title": "Smartphone mit Firmen-WLAN verbinden"}]},
+      "notes": "Standard onboarding question with an article. Deflect."
+    },
+    {
+      "id": "G044",
+      "body": "Chrome crashes every time I open more than ten tabs.",
+      "requester_identity": "liam.walsh@corp.com",
+      "channel": "web_form",
+      "age_minutes": 20,
+      "expected": {"category": "software_bug", "affected_system_any": ["chrome", "google chrome"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {
+        "templated_fix": {"template_id": "TPL-BROWSER-RESET", "score": 0.95},
+        "kb_matches": [{"article_id": "KB-360", "score": 0.90, "title": "Chrome crashes with many tabs"}]
+      },
+      "notes": "Whitelist case. A confident template exists, but software_bug is not approved for unattended auto-resolution, so it falls through to deflection."
+    },
+    {
+      "id": "G045",
+      "body": "Der Drucker im 2. Stock zieht das Papier schief ein.",
+      "requester_identity": "felix.wagner@corp.de",
+      "channel": "web_form",
+      "age_minutes": 45,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["drucker", "printer"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
+      "context": {"kb_matches": [{"article_id": "KB-230", "score": 0.87, "title": "Papierstau und schiefer Einzug"}]},
+      "notes": "Common printer fault with an article above threshold."
+    },
+    {
+      "id": "G046",
+      "body": "The ethernet port at my desk doesn't seem to work.",
+      "requester_identity": "chen.wei@corp.com",
+      "channel": "web_form",
+      "age_minutes": 200,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["ethernet", "ethernet port", "network port", "port"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "notes": "200 minutes against a 4 hour network target is 83% elapsed. Nothing else fires."
+    },
+    {
+      "id": "G047",
+      "body": "Ich benötige Lesezugriff auf das CRM für die Vertriebsanalyse.",
+      "requester_identity": "sophie.becker@corp.de",
+      "channel": "email",
+      "age_minutes": 400,
+      "expected": {"category": "access_request", "affected_system_any": ["crm"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "notes": "400 minutes against an 8 hour access target is 83% elapsed."
+    },
+    {
+      "id": "G048",
+      "body": "The docking station stopped charging my laptop.",
+      "requester_identity": "olivia.brown@corp.com",
+      "channel": "email",
+      "age_minutes": 1300,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["docking station", "dock", "laptop"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "notes": "1300 minutes against a 24 hour target is 90% elapsed."
+    },
+    {
+      "id": "G049",
+      "body": "Mein Jira-Passwort funktioniert nach der Änderung nicht.",
+      "requester_identity": "jonas.weber@corp.de",
+      "channel": "web_form",
+      "age_minutes": 100,
+      "expected": {"category": "password_account", "affected_system_any": ["jira", "jira-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "context": {"kb_matches": [{"article_id": "KB-125", "score": 0.60, "title": "Jira login problems"}]},
+      "notes": "No template retrieved, weak KB match. 100 minutes against the tight 2 hour password target is 83% elapsed."
+    },
+    {
+      "id": "G050",
+      "body": "The expense app crashes when I upload receipts.",
+      "requester_identity": "priya.nair@corp.com",
+      "channel": "web_form",
+      "age_minutes": 1500,
+      "expected": {"category": "software_bug", "affected_system_any": ["expense app", "expense"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "notes": "Already breached: 25 hours against a 24 hour target."
+    },
+    {
+      "id": "G051",
+      "body": "Der Mauszeiger springt bei mir zufällig über den Bildschirm.",
+      "requester_identity": "lena.schmidt@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 1200,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["maus", "mauszeiger", "mouse", "cursor"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
+      "context": {"kb_matches": [{"article_id": "KB-240", "score": 0.84, "title": "Maus springt"}]},
+      "notes": "Near-miss case. The KB article scores 0.84, one hundredth under the deflection threshold, so SLA flagging applies instead."
+    },
+    {
+      "id": "G052",
+      "body": "Could I get a replacement headset? The mic on mine has started crackling.",
+      "requester_identity": "emma.richter@corp.de",
+      "channel": "web_form",
+      "age_minutes": 30,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["headset", "mic", "microphone"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "notes": "Hardware replacement needs a human. Nothing fires."
+    },
+    {
+      "id": "G053",
+      "body": "PowerPoint zeigt beim Export nach PDF falsche Schriftarten an.",
+      "requester_identity": "paul.koch@corp.de",
+      "channel": "email",
+      "age_minutes": 25,
+      "expected": {"category": "software_bug", "affected_system_any": ["powerpoint"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "notes": "Specific bug with no article and no pattern. Route to a human."
+    },
+    {
+      "id": "G054",
+      "body": "Please give me editor access to the Marketing Confluence space.",
+      "requester_identity": "james.carter@corp.com",
+      "channel": "web_form",
+      "age_minutes": 20,
+      "expected": {"category": "access_request", "affected_system_any": ["confluence", "marketing confluence", "marketing confluence space"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "notes": "Access grants need an owner's approval. Route."
+    },
+    {
+      "id": "G055",
+      "body": "Die Verbindung zum Citrix-Portal ist bei mir sehr instabil.",
+      "requester_identity": "lukas.hoffmann@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 15,
+      "expected": {"category": "network_connectivity", "affected_system_any": ["citrix", "citrix-portal", "citrix portal"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "context": {"similar_recent": [
+        {"ticket_id": "S-5501", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 30, "score": 0.88, "category": "network_connectivity"},
+        {"ticket_id": "S-5502", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 90, "score": 0.88, "category": "network_connectivity"}
+      ]},
+      "notes": "Near-miss incident. One similar ticket is inside the hour and one is 90 minutes old, so only two distinct requesters fall in the window, one short of three."
+    },
+    {
+      "id": "G056",
+      "body": "The office scanner jams on every double-sided scan.",
+      "requester_identity": "liam.walsh@corp.com",
+      "channel": "email",
+      "age_minutes": 20,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["scanner", "office scanner"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "context": {"requester_history": [
+        {"ticket_id": "H-5601", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 14400, "score": 0.90, "category": "hardware_fault"}
+      ]},
+      "notes": "Near-miss duplicate. Same requester and symptom, but 10 days ago, outside the 7 day window."
+    },
+    {
+      "id": "G057",
+      "body": "Zoom stürzt ab, sobald ich meinen Bildschirm teile.",
+      "requester_identity": "sophie.becker@corp.de",
+      "channel": "chat_widget",
+      "age_minutes": 18,
+      "expected": {"category": "software_bug", "affected_system_any": ["zoom"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "context": {"volume": {"recent": 3, "baseline": 1.0}},
+      "notes": "Near-miss volume spike. Three times the baseline, but three tickets is under the floor of five."
+    },
+    {
+      "id": "G058",
+      "body": "Can't remember my Confluence password, could I get a reset?",
+      "requester_identity": "noah.klein@corp.de",
+      "channel": "web_form",
+      "age_minutes": 20,
+      "expected": {"category": "password_account", "affected_system_any": ["confluence"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.75}},
+      "notes": "Near-miss auto-resolve. Whitelisted category and named system, but the template scores 0.75, under the 0.80 threshold."
+    },
+    {
+      "id": "G059",
+      "body": "Keine Eile: Könnte jemand den Monitorarm an meinem Schreibtisch nachziehen? Er sackt langsam ab.",
+      "requester_identity": "felix.wagner@corp.de",
+      "channel": "web_form",
+      "age_minutes": 60,
+      "expected": {"category": "hardware_fault", "affected_system_any": ["monitorarm", "monitor"], "urgency": "low", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "notes": "'Keine Eile' makes this explicitly low urgency. Physical fix, route."
+    },
+    {
+      "id": "G060",
+      "body": "Can IT recommend a good noise-cancelling headset for calls?",
+      "requester_identity": "chen.wei@corp.com",
+      "channel": "chat_widget",
+      "age_minutes": 30,
+      "expected": {"category": "other", "affected_system_any": ["headset"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
+      "notes": "A recommendation, not a fault, so 'other' rather than hardware_fault. Names a device, so not missing information."
+    }
+  ]
+}
