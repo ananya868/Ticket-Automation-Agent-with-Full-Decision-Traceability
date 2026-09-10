@@ -23,6 +23,7 @@ from ticket_agent.config import get_settings  # noqa: E402
 from ticket_agent.evaluation.golden import load_golden_set  # noqa: E402
 from ticket_agent.evaluation.runner import EvalReport, premium_tier_share, run_eval  # noqa: E402
 from ticket_agent.llm.client import OpenAIStructuredLLM  # noqa: E402
+from ticket_agent.resilience.resilient_llm import ResilientLLM  # noqa: E402
 from ticket_agent.traceability.store import TraceStore  # noqa: E402
 
 RESULTS_DIR = ROOT / "eval_results"
@@ -46,7 +47,9 @@ def print_report(r: EvalReport) -> None:
         print("action mistakes (expected -> chosen)")
         for pair, n in r.action_mistakes.items():
             print(f"  {n}x {pair}")
-    print(f"extraction failures  {r.extraction_failures}")
+    print(f"fallback to human    {r.fallbacks}  (counted as wrong)")
+    print(f"cost ceiling hits    {r.cost_ceiling_hits}")
+    print(f"retries              {r.retries}  (breaker fast-fails {r.breaker_fast_failures})")
     print(f"escalated to premium {r.escalations}  (premium share {premium_tier_share(r):.0%})")
     print(f"total cost           ${r.total_cost_usd:.6f}")
     print(f"mean cost per ticket ${r.mean_cost_usd:.6f}")
@@ -68,16 +71,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["optimized", "baseline", "both"], default="both")
     parser.add_argument("--limit", type=int, default=None)
-    parser.add_argument("--no-store", action="store_true", help="skip the trace store")
     args = parser.parse_args()
 
     settings = get_settings()
     golden = load_golden_set()
-    llm = OpenAIStructuredLLM()
-    store = None
-    if not args.no_store:
-        store = TraceStore()
-        store.create_schema()
+    # The same protection production tickets get: retries, backoff and a
+    # circuit breaker per model, all counted in the report.
+    llm = ResilientLLM(OpenAIStructuredLLM())
+    store = TraceStore()
+    store.create_schema()
 
     modes = ["optimized", "baseline"] if args.mode == "both" else [args.mode]
     RESULTS_DIR.mkdir(exist_ok=True)

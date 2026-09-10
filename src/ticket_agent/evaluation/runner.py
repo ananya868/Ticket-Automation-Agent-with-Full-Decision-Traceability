@@ -1,8 +1,10 @@
 """End-to-end evaluation over the golden set.
 
-For every case: the real model reads the raw ticket, the decision engine picks
-an action from the case's retrieval context, the decision is written to the
-traceability store, and everything is compared against the label.
+Every case goes through `process_ticket`, the same path a production ticket
+takes: the real model reads the raw ticket with retries, circuit breaking,
+tier escalation and the cost ceiling in force, the decision engine picks an
+action from the case's retrieval context, and the decision is written to the
+traceability store before anything is scored.
 
 Two modes, run on the same cases, produce the cost comparison:
 
@@ -11,11 +13,12 @@ Two modes, run on the same cases, produce the cost comparison:
 
 Nothing here is estimated. Cost is summed from token usage the API reported,
 latency is wall clock, and the unlogged-decision count is a database query
-over the run's ticket IDs rather than an assertion.
+over every ticket ID in the run rather than an assertion.
 
-Known limits, reported alongside every result: labels are provisional until a
-human reviews them, and retrieval context is fixed per case rather than
-produced by live Qdrant search.
+A ticket that ends on a fallback path counts as wrong even when the fallback
+happens to choose the labelled action. Routing to a human because the model
+failed is not the same achievement as routing to a human because the ticket
+needed one, and scoring it as correct would flatter the accuracy figure.
 """
 
 from __future__ import annotations
@@ -26,13 +29,12 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
-from ticket_agent.decision.engine import decide
 from ticket_agent.domain.enums import ModelTier
-from ticket_agent.evaluation.golden import GoldenSet
+from ticket_agent.evaluation.golden import EVAL_NOW, GoldenCase, GoldenSet
 from ticket_agent.evaluation.scoring import SCORED_FIELDS, ActionConfusion, Tally, score_extraction
-from ticket_agent.llm.client import LLMCallError, StructuredLLM
-from ticket_agent.pipeline.extraction import extract
-from ticket_agent.traceability.store import TraceStore
+from ticket_agent.llm.client import StructuredLLM
+from ticket_agent.pipeline.process import ProcessingPath, process_ticket
+from ticket_agent.traceability.store import TraceStore, UnloggedDecisionError
 
 Mode = Literal["optimized", "baseline"]
 
@@ -50,6 +52,8 @@ class CaseResult:
     expected_action: str
     chosen_action: str | None
     action_correct: bool
+    #: normal, degraded, fallback, cost_ceiling, or unlogged
+    path: str
     fields: dict[str, bool]
     tier: str | None
     escalated: bool
@@ -78,7 +82,10 @@ class EvalReport:
     urgency_within_one: str
     per_action: dict[str, str]
     action_mistakes: dict[str, int]
-    extraction_failures: int
+    fallbacks: int
+    cost_ceiling_hits: int
+    retries: int | None
+    breaker_fast_failures: int | None
     escalations: int
     total_cost_usd: float
     mean_cost_usd: float
@@ -99,12 +106,16 @@ def _p95(samples: list[float]) -> float:
     return ordered[min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))]
 
 
+def _context_builder(case: GoldenCase, prefix: str):
+    return lambda extracted: case.decision_context(extracted, prefix)
+
+
 def run_eval(
     golden: GoldenSet,
     llm: StructuredLLM,
     *,
     mode: Mode,
-    store: TraceStore | None,
+    store: TraceStore,
     model_cheap: str,
     model_premium: str,
     limit: int | None = None,
@@ -113,6 +124,8 @@ def run_eval(
     run_id = f"{mode[:3]}-{started:%Y%m%dT%H%M%S}"
     prefix = f"{run_id}:"
     cases = golden.cases[:limit] if limit else golden.cases
+    retries_before = getattr(llm, "retries", None)
+    fast_failures_before = getattr(llm, "fast_failures", None)
 
     action_tally = Tally()
     by_language: dict[str, Tally] = {}
@@ -124,22 +137,32 @@ def run_eval(
 
     for case in cases:
         raw = case.raw_ticket(prefix)
+        language = case.expected.language.value
         try:
-            outcome = extract(raw, llm, force_baseline=(mode == "baseline"))
-        except LLMCallError as exc:
-            # Counted and reported, never skipped. A failed extraction is a
-            # wrong answer, and hiding it would flatter the accuracy figure.
+            result = process_ticket(
+                raw,
+                llm=llm,
+                store=store,
+                now=EVAL_NOW,
+                build_context=_context_builder(case, prefix),
+                force_baseline=(mode == "baseline"),
+            )
+        except UnloggedDecisionError as exc:
+            # The pipeline refused to act without a record. Correct behaviour,
+            # but a wrong answer for scoring, and it shows up in the unlogged
+            # count below.
             action_tally.add(False)
-            by_language.setdefault(case.expected.language.value, Tally()).add(False)
+            by_language.setdefault(language, Tally()).add(False)
             for t in field_tallies.values():
                 t.add(False)
             results.append(
                 CaseResult(
                     case_id=case.id,
-                    language=case.expected.language.value,
+                    language=language,
                     expected_action=case.expected.action.value,
                     chosen_action=None,
                     action_correct=False,
+                    path="unlogged",
                     fields={f: False for f in SCORED_FIELDS},
                     tier=None,
                     escalated=False,
@@ -154,70 +177,63 @@ def run_eval(
             )
             continue
 
-        scores = score_extraction(case.id, outcome.extracted, outcome.ambiguous, case.expected)
-        for name, ok in scores.fields.items():
+        recorded_ids.append(raw.ticket_id)
+        extraction = result.extraction
+
+        if extraction is not None:
+            scores = score_extraction(
+                case.id, extraction.extracted, extraction.ambiguous, case.expected
+            )
+            fields = scores.fields
+            urgency_close.add(scores.urgency_within_one)
+        else:
+            # No extraction to score. Every field is wrong, not skipped.
+            fields = {f: False for f in SCORED_FIELDS}
+            urgency_close.add(False)
+        for name, ok in fields.items():
             field_tallies[name].add(ok)
-        urgency_close.add(scores.urgency_within_one)
 
-        decision = decide(case.decision_context(outcome.extracted, prefix))
-        # Attribute the extraction's model usage to the decision record, so the
-        # audit trail carries what this ticket cost to process.
-        decision = decision.model_copy(
-            update={
-                "model_tier": outcome.model_tier,
-                "model_name": outcome.model_name,
-                "input_tokens": outcome.input_tokens,
-                "output_tokens": outcome.output_tokens,
-                "cost_usd": outcome.cost_usd,
-                "latency_ms": outcome.latency_ms,
-            }
-        )
-
-        trace_id = None
-        if store is not None:
-            trace_id = store.record(decision, outcome.extracted)
-            recorded_ids.append(raw.ticket_id)
-
-        ok = decision.action is case.expected.action
+        ok = result.path is ProcessingPath.NORMAL and result.outcome.action is case.expected.action
         action_tally.add(ok)
-        by_language.setdefault(case.expected.language.value, Tally()).add(ok)
-        confusion.add(case.expected.action, decision.action)
+        by_language.setdefault(language, Tally()).add(ok)
+        confusion.add(case.expected.action, result.outcome.action)
 
         results.append(
             CaseResult(
                 case_id=case.id,
-                language=case.expected.language.value,
+                language=language,
                 expected_action=case.expected.action.value,
-                chosen_action=decision.action.value,
+                chosen_action=result.outcome.action.value,
                 action_correct=ok,
-                fields=scores.fields,
-                tier=outcome.model_tier.value,
-                escalated=outcome.escalated,
-                attempts=outcome.attempts,
-                cost_usd=outcome.cost_usd,
-                cached_input_tokens=outcome.cached_input_tokens,
-                input_tokens=outcome.input_tokens,
-                latency_ms=outcome.latency_ms,
-                trace_id=trace_id,
+                path=result.path.value,
+                fields=fields,
+                tier=extraction.model_tier.value if extraction else None,
+                escalated=extraction.escalated if extraction else False,
+                attempts=extraction.attempts if extraction else 0,
+                cost_usd=result.outcome.cost_usd,
+                cached_input_tokens=extraction.cached_input_tokens if extraction else 0,
+                input_tokens=extraction.input_tokens if extraction else 0,
+                latency_ms=extraction.latency_ms if extraction else 0.0,
+                trace_id=result.trace_id,
+                error=result.failure,
             )
         )
 
-    unlogged = -1
+    # Every ticket in the run, recorded or not, is checked by query. A ticket
+    # the pipeline refused to act on appears here, which is where it belongs.
+    unlogged = len(store.ticket_ids_without_traces([f"{prefix}{c.id}" for c in cases]))
     lookup_ms: list[float] = []
-    if store is not None:
-        # Every ticket that reached a decision must have a trace. Checked by
-        # query, over this run's IDs only.
-        attempted = [f"{prefix}{r.case_id}" for r in results if r.chosen_action is not None]
-        unlogged = len(store.ticket_ids_without_traces(attempted))
-        for ticket_id in recorded_ids:
-            t0 = time.perf_counter()
-            store.for_ticket(ticket_id)
-            lookup_ms.append((time.perf_counter() - t0) * 1000)
+    for ticket_id in recorded_ids:
+        t0 = time.perf_counter()
+        store.for_ticket(ticket_id)
+        lookup_ms.append((time.perf_counter() - t0) * 1000)
 
-    succeeded = [r for r in results if r.error is None]
-    total_input = sum(r.input_tokens for r in succeeded)
-    total_cached = sum(r.cached_input_tokens for r in succeeded)
+    extracted_ok = [r for r in results if r.tier is not None]
+    total_input = sum(r.input_tokens for r in extracted_ok)
+    total_cached = sum(r.cached_input_tokens for r in extracted_ok)
     total_cost = sum(r.cost_usd for r in results)
+    retries_after = getattr(llm, "retries", None)
+    fast_failures_after = getattr(llm, "fast_failures", None)
 
     return EvalReport(
         run_id=run_id,
@@ -234,12 +250,25 @@ def run_eval(
         urgency_within_one=str(urgency_close),
         per_action={k: str(v) for k, v in confusion.per_action().items()},
         action_mistakes={f"{e} -> {g}": n for (e, g), n in confusion.mistakes().items()},
-        extraction_failures=sum(1 for r in results if r.error),
-        escalations=sum(1 for r in succeeded if r.escalated),
+        fallbacks=sum(1 for r in results if r.path == ProcessingPath.FALLBACK.value),
+        cost_ceiling_hits=sum(1 for r in results if r.path == ProcessingPath.COST_CEILING.value),
+        retries=(
+            retries_after - retries_before
+            if retries_after is not None and retries_before is not None
+            else None
+        ),
+        breaker_fast_failures=(
+            fast_failures_after - fast_failures_before
+            if fast_failures_after is not None and fast_failures_before is not None
+            else None
+        ),
+        escalations=sum(1 for r in extracted_ok if r.escalated),
         total_cost_usd=total_cost,
         mean_cost_usd=total_cost / len(cases) if cases else 0.0,
         cache_hit_ratio=total_cached / total_input if total_input else 0.0,
-        mean_latency_ms=statistics.mean(r.latency_ms for r in succeeded) if succeeded else 0.0,
+        mean_latency_ms=statistics.mean(r.latency_ms for r in extracted_ok)
+        if extracted_ok
+        else 0.0,
         decisions_recorded=len(recorded_ids),
         unlogged_decisions=unlogged,
         audit_lookup_median_ms=statistics.median(lookup_ms) if lookup_ms else None,
@@ -249,7 +278,7 @@ def run_eval(
 
 
 def premium_tier_share(report: EvalReport) -> float:
-    succeeded = [c for c in report.cases if c.tier is not None]
-    if not succeeded:
+    extracted = [c for c in report.cases if c.tier is not None]
+    if not extracted:
         return 0.0
-    return sum(1 for c in succeeded if c.tier == ModelTier.PREMIUM.value) / len(succeeded)
+    return sum(1 for c in extracted if c.tier == ModelTier.PREMIUM.value) / len(extracted)

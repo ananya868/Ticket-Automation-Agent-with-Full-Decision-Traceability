@@ -30,8 +30,11 @@ services:
       --requirepass ${REDIS_PASSWORD:-localdev}
       --maxmemory 512mb
       --maxmemory-policy allkeys-lru
+    # Published on 6380, not 6379: a Windows Redis service on this host
+    # starts automatically and claims 6379 after every reboot. Langfuse still
+    # reaches this container as redis:6379 over the compose network.
     ports:
-      - "6379:6379"
+      - "6380:6379"
     volumes:
       - redis_data:/data
 
