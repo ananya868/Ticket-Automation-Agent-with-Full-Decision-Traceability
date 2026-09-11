@@ -704,7 +704,7 @@
       "input_tokens": 0,
       "latency_ms": 0.0,
       "trace_id": "9852ed34-5b6e-4641-a695-95a9cb87b899",
-      "error": "extraction failed: gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-2n28jLaYrRF7XIprS806G9bB on tokens per min (TPM): Limit 30000, Used 29425, Requested 1188. Please try again in 1.226s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
+      "error": "extraction failed: gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-REDACTED on tokens per min (TPM): Limit 30000, Used 29425, Requested 1188. Please try again in 1.226s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
     },
     {
       "case_id": "G026",
@@ -808,7 +808,7 @@
       "input_tokens": 0,
       "latency_ms": 0.0,
       "trace_id": "c0a0fb92-4f2d-4f33-a497-5ff52c406577",
-      "error": "extraction failed: gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-2n28jLaYrRF7XIprS806G9bB on tokens per min (TPM): Limit 30000, Used 28972, Requested 1185. Please try again in 314ms. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
+      "error": "extraction failed: gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-REDACTED on tokens per min (TPM): Limit 30000, Used 28972, Requested 1185. Please try again in 314ms. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
     },
     {
       "case_id": "G030",

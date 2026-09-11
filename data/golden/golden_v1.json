@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "description": "Bilingual synthetic IT helpdesk tickets with hand-written labels and fixed retrieval context. Labels follow data/golden/LABELING_GUIDE.md. Human review pending, see the guide.",
+  "version": "1.1.0",
+  "description": "Bilingual synthetic IT helpdesk tickets with hand-written labels and fixed retrieval context. Labels follow data/golden/LABELING_GUIDE.md. Reviewed in v1.1 by an AI-assisted consensus review, not a human; see the guide.",
   "cases": [
     {
       "id": "G001",
@@ -634,8 +634,8 @@
       "requester_identity": "chen.wei@corp.com",
       "channel": "chat_widget",
       "age_minutes": 30,
-      "expected": {"category": "other", "affected_system_any": ["headset"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
-      "notes": "A recommendation, not a fault, so 'other' rather than hardware_fault. Names a device, so not missing information."
+      "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "request_clarification"},
+      "notes": "A purchase recommendation, not a fault, so 'other'. Relabelled in review v1.1: the scope defines this field as the affected system or asset, and a headset being asked about is not affected, so no system is named and the missing-information rule fires. This exposes a known policy gap: a general request with nothing broken is asked for clarification rather than routed to a person."
     }
   ]
 }

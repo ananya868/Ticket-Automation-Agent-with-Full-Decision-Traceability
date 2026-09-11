@@ -27,6 +27,15 @@ T = TypeVar("T", bound=BaseModel)
 #: OpenAI puts the wait in the message text, e.g. "Please try again in 1.846s".
 _RETRY_IN = re.compile(r"try again in ([\d.]+)\s*(ms|s)\b", re.IGNORECASE)
 
+#: OpenAI error text includes the organisation ID. It is not a credential, but
+#: it identifies the account and has no business in traces, reports or logs.
+_ORG_ID = re.compile(r"\borg-[A-Za-z0-9]{16,}\b")
+
+
+def redact_identifiers(text: str) -> str:
+    """Strip provider account identifiers from text before it is stored."""
+    return _ORG_ID.sub("org-REDACTED", text)
+
 
 class LLMCallError(RuntimeError):
     """A model call failed or returned something unusable.
@@ -174,7 +183,9 @@ class OpenAIStructuredLLM:
         except Exception as exc:
             retryable, retry_after = classify_failure(exc)
             raise LLMCallError(
-                f"{model} call failed: {exc}", retryable=retryable, retry_after=retry_after
+                f"{model} call failed: {redact_identifiers(str(exc))}",
+                retryable=retryable,
+                retry_after=retry_after,
             ) from exc
 
         latency_ms = (time.perf_counter() - started) * 1000

@@ -15,7 +15,12 @@ import pytest
 
 from ticket_agent.config import get_settings
 from ticket_agent.domain.enums import ModelTier
-from ticket_agent.llm.client import LLMCallError, OpenAIStructuredLLM, classify_failure
+from ticket_agent.llm.client import (
+    LLMCallError,
+    OpenAIStructuredLLM,
+    classify_failure,
+    redact_identifiers,
+)
 from ticket_agent.pipeline.extraction import TicketExtraction
 
 REQUEST = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
@@ -114,3 +119,29 @@ class TestClientWrapsFailures:
     def test_sdk_retries_are_switched_off(self):
         """Hidden SDK retries cannot be counted, timed, or attributed."""
         assert OpenAIStructuredLLM()._client.max_retries == 0
+
+
+class TestRedaction:
+    #: A made-up identifier with the real shape. Never put a real one here.
+    FAKE_ORG = "org-AbCdEfGhIjKlMnOpQrStUvWx"
+
+    def test_org_id_never_reaches_the_error_message(self):
+        message = REAL_429_MESSAGE.replace("org-x", self.FAKE_ORG)
+        llm = OpenAIStructuredLLM(
+            client=_RaisingClient(status_error(openai.RateLimitError, 429, message))
+        )
+        with pytest.raises(LLMCallError) as info:
+            llm.complete(
+                system="s",
+                user="u",
+                schema=TicketExtraction,
+                model="gpt-4o",
+                tier=ModelTier.PREMIUM,
+            )
+        assert self.FAKE_ORG not in str(info.value)
+        assert "org-REDACTED" in str(info.value)
+        # Redaction must not break the retry hint parsed from the same text.
+        assert info.value.retry_after == pytest.approx(1.846)
+
+    def test_short_org_like_words_are_left_alone(self):
+        assert redact_identifiers("see org-x and org-chart") == "see org-x and org-chart"

@@ -1049,7 +1049,7 @@
       "input_tokens": 0,
       "latency_ms": 0.0,
       "trace_id": null,
-      "error": "gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-2n28jLaYrRF7XIprS806G9bB on tokens per min (TPM): Limit 30000, Used 29734, Requested 1189. Please try again in 1.846s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
+      "error": "gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-REDACTED on tokens per min (TPM): Limit 30000, Used 29734, Requested 1189. Please try again in 1.846s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
     },
     {
       "case_id": "G041",
@@ -1474,7 +1474,7 @@
       "input_tokens": 0,
       "latency_ms": 0.0,
       "trace_id": null,
-      "error": "gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-2n28jLaYrRF7XIprS806G9bB on tokens per min (TPM): Limit 30000, Used 29739, Requested 1186. Please try again in 1.85s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
+      "error": "gpt-4o call failed: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-REDACTED on tokens per min (TPM): Limit 30000, Used 29739, Requested 1186. Please try again in 1.85s. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}"
     },
     {
       "case_id": "G058",
