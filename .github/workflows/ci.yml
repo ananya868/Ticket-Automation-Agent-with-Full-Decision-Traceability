@@ -95,12 +95,13 @@ jobs:
               "host=localhost port=5432 user=postgres password=localdev dbname=traceability",
               connect_timeout=2).close())
           wait("qdrant", lambda: urllib.request.urlopen("http://localhost:6333/readyz", timeout=2))
-          client = redis.Redis.from_url("redis://localhost:6379/0")
+          # decode_responses, or module_list() hands back bytes keys and the
+          # check below silently finds nothing.
+          client = redis.Redis.from_url("redis://localhost:6379/0", decode_responses=True)
           wait("redis", lambda: client.ping())
-          modules = {m.get("name", b"").lower() for m in client.module_list()}
-          modules = {m.decode() if isinstance(m, bytes) else m for m in modules}
-          assert "search" in modules, f"RediSearch missing, semantic cache tests would skip: {modules}"
-          print("redis modules:", sorted(modules))
+          modules = sorted(m.get("name", "").lower() for m in client.module_list())
+          print("redis modules:", modules)
+          assert "search" in modules, f"RediSearch missing, cache tests would fail: {modules}"
           PY
 
       - name: Lint
