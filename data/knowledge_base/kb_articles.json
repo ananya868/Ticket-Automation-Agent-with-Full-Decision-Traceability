@@ -1,0 +1,134 @@
+{
+  "version": "1.0.0",
+  "description": "Synthetic internal IT helpdesk knowledge base, written as a real desk would write it: some articles in German, some in English, several near neighbours that a search must tell apart.",
+  "articles": [
+    {
+      "article_id": "KB-101",
+      "language": "en",
+      "category": "password_account",
+      "title": "Reset your Windows password yourself",
+      "body": "Open the self-service portal at portal.corp/reset and sign in with your phone number. Choose Reset password, confirm the SMS code, then pick a new password of at least 12 characters. The new password applies to Windows, Outlook and the intranet within two minutes.",
+      "tags": ["password", "reset", "windows", "self-service"]
+    },
+    {
+      "article_id": "KB-102",
+      "language": "de",
+      "category": "password_account",
+      "title": "Passwort selbst zuruecksetzen",
+      "body": "Oeffnen Sie portal.corp/reset und melden Sie sich mit Ihrer Mobilnummer an. Waehlen Sie Passwort zuruecksetzen, bestaetigen Sie den SMS-Code und vergeben Sie ein neues Passwort mit mindestens 12 Zeichen. Das neue Passwort gilt nach zwei Minuten fuer Windows, Outlook und das Intranet.",
+      "tags": ["passwort", "zuruecksetzen", "windows", "self-service"]
+    },
+    {
+      "article_id": "KB-110",
+      "language": "en",
+      "category": "password_account",
+      "title": "Account locked after too many sign-in attempts",
+      "body": "Five failed sign-in attempts lock the account for 30 minutes. Wait for the lockout to expire or ask the service desk to unlock it. If the lockout repeats, a saved old password on a phone or tablet is usually the cause: remove the stored account from the device.",
+      "tags": ["locked", "lockout", "attempts", "unlock"]
+    },
+    {
+      "article_id": "KB-120",
+      "language": "en",
+      "category": "network_connectivity",
+      "title": "VPN disconnects every few minutes",
+      "body": "Repeated VPN drops are almost always an unstable local connection. Switch from Wi-Fi to a cable if you can, then set the VPN client to Always-on under Settings, Connection. If drops continue on a stable network, collect the client log from Help, Save diagnostics and attach it to a ticket.",
+      "tags": ["vpn", "disconnect", "drops", "unstable"]
+    },
+    {
+      "article_id": "KB-121",
+      "language": "de",
+      "category": "network_connectivity",
+      "title": "VPN-Verbindung bricht staendig ab",
+      "body": "Haeufige VPN-Abbrueche liegen meist an einer instabilen lokalen Verbindung. Nutzen Sie nach Moeglichkeit ein Netzwerkkabel statt WLAN und aktivieren Sie im VPN-Client unter Einstellungen, Verbindung die Option Dauerhaft verbunden. Bei stabiler Leitung hängen Sie bitte das Client-Protokoll an ein Ticket an.",
+      "tags": ["vpn", "abbruch", "verbindung", "wlan"]
+    },
+    {
+      "article_id": "KB-130",
+      "language": "en",
+      "category": "network_connectivity",
+      "title": "Connect a phone to the corporate Wi-Fi",
+      "body": "Select the corp-secure network, choose PEAP and MSCHAPv2, then sign in with your normal work account. Accept the certificate named corp-wifi-ca when prompted. Guest Wi-Fi is a separate network and does not need a certificate.",
+      "tags": ["wifi", "wlan", "phone", "certificate", "corp-secure"]
+    },
+    {
+      "article_id": "KB-131",
+      "language": "de",
+      "category": "network_connectivity",
+      "title": "Smartphone mit dem Firmen-WLAN verbinden",
+      "body": "Waehlen Sie das Netz corp-secure, stellen Sie PEAP und MSCHAPv2 ein und melden Sie sich mit Ihrem normalen Arbeitskonto an. Bestaetigen Sie das Zertifikat corp-wifi-ca. Das Gaeste-WLAN ist ein separates Netz und benoetigt kein Zertifikat.",
+      "tags": ["wlan", "handy", "smartphone", "zertifikat", "corp-secure"]
+    },
+    {
+      "article_id": "KB-140",
+      "language": "en",
+      "category": "software_bug",
+      "title": "Outlook calendar stops syncing",
+      "body": "Close Outlook, open Control Panel, Mail, Show Profiles, and choose Always use this profile. Start Outlook again and wait five minutes for the first sync. If a shared calendar is still missing, remove and re-add it from the folder list rather than repairing the profile.",
+      "tags": ["outlook", "calendar", "sync", "profile"]
+    },
+    {
+      "article_id": "KB-141",
+      "language": "en",
+      "category": "software_bug",
+      "title": "Teams notifications do not appear",
+      "body": "Check Settings, Notifications inside Teams first, then Windows Settings, System, Notifications, where Teams must be allowed. Focus assist silences Teams banners during meetings, which is the most common cause of missing alerts.",
+      "tags": ["teams", "notifications", "banner", "focus"]
+    },
+    {
+      "article_id": "KB-142",
+      "language": "de",
+      "category": "software_bug",
+      "title": "Teams-Benachrichtigungen kommen nicht an",
+      "body": "Pruefen Sie zuerst in Teams unter Einstellungen, Benachrichtigungen und anschliessend in den Windows-Einstellungen unter System, Benachrichtigungen, ob Teams zugelassen ist. Der Fokus-Assistent unterdrueckt Teams-Banner waehrend Besprechungen und ist die haeufigste Ursache.",
+      "tags": ["teams", "benachrichtigungen", "fokus"]
+    },
+    {
+      "article_id": "KB-150",
+      "language": "en",
+      "category": "software_bug",
+      "title": "Excel formulas stop recalculating",
+      "body": "Open Formulas, Calculation Options and set it back to Automatic. A workbook saved by someone else with manual calculation keeps that setting for everyone who opens it, which is why the problem often appears in shared files only.",
+      "tags": ["excel", "formulas", "recalculate", "automatic"]
+    },
+    {
+      "article_id": "KB-160",
+      "language": "en",
+      "category": "hardware_fault",
+      "title": "Laptop battery drains quickly",
+      "body": "Run Battery report from the support app to see the wear level. Above 20 percent wear the battery is replaced on request. Below that, the usual causes are screen brightness, background sync and an external monitor drawing power over USB-C.",
+      "tags": ["battery", "laptop", "drain", "wear"]
+    },
+    {
+      "article_id": "KB-161",
+      "language": "de",
+      "category": "hardware_fault",
+      "title": "Drucker zieht Papier schief ein",
+      "body": "Nehmen Sie das Papierfach heraus, richten Sie die Fuehrungsschienen eng am Stapel aus und legen Sie hoechstens 200 Blatt ein. Reinigen Sie anschliessend die Einzugsrollen mit einem leicht feuchten Tuch. Bleibt der Schiefeinzug bestehen, ist die Einzugsrolle verschlissen.",
+      "tags": ["drucker", "papier", "einzug", "stau"]
+    },
+    {
+      "article_id": "KB-170",
+      "language": "en",
+      "category": "access_request",
+      "title": "Request access to a shared drive",
+      "body": "Access to a shared drive is granted by its owner, not by the service desk. Open the access portal, search for the folder path, and submit a request with a short business reason. The owner is shown before you submit and approves or declines within one working day.",
+      "tags": ["access", "shared drive", "folder", "owner", "approval"]
+    },
+    {
+      "article_id": "KB-171",
+      "language": "de",
+      "category": "access_request",
+      "title": "Zugriff auf ein Netzlaufwerk beantragen",
+      "body": "Den Zugriff auf ein Netzlaufwerk erteilt der Eigentuemer, nicht der Service Desk. Oeffnen Sie das Zugriffsportal, suchen Sie den Ordnerpfad und stellen Sie einen Antrag mit kurzer Begruendung. Der Eigentuemer wird vor dem Absenden angezeigt und entscheidet innerhalb eines Arbeitstages.",
+      "tags": ["zugriff", "netzlaufwerk", "ordner", "genehmigung"]
+    },
+    {
+      "article_id": "KB-180",
+      "language": "en",
+      "category": "hardware_fault",
+      "title": "External monitor not detected after docking",
+      "body": "Undock the laptop, press Windows and P to confirm the display mode, then dock again with the lid open. If the second screen stays dark, update the dock firmware from the support app, which fixes most detection problems after a Windows feature update.",
+      "tags": ["monitor", "dock", "docking", "display", "detect"]
+    }
+  ]
+}

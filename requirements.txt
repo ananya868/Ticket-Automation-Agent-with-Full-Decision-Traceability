@@ -13,7 +13,9 @@ sqlalchemy>=2.0.36
 psycopg[binary]>=3.2.3
 
 # Retrieval and caching
-qdrant-client>=1.12.1
+# Pinned to the running server's major.minor (1.12.4 in docker-compose).
+# The client warns and may drift on API changes when the versions disagree.
+qdrant-client>=1.12.1,<1.13
 redis>=5.2.1
 
 # Resilience

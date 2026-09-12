@@ -40,7 +40,9 @@ Mode = Literal["optimized", "baseline"]
 
 KNOWN_LIMITS = [
     "Labels are provisional: written by the assistant that wrote the prompt, human review pending.",
-    "Retrieval context is fixed per case, not produced by live Qdrant search.",
+    "Retrieval context is fixed per case by design, so action accuracy measures the decision "
+    "layer given correct retrieval. Live Qdrant search exists and is measured separately by "
+    "scripts/calibrate_retrieval.py.",
     "Redis semantic caching is not built yet, so it contributes nothing to the cost figures.",
 ]
 

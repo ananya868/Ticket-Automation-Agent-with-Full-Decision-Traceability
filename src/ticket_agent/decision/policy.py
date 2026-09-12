@@ -43,23 +43,37 @@ class DecisionPolicy:
     # reset is flagged with 30 minutes left to act.
     sla_risk_fraction: float = 0.75
 
-    # Factor 6. Deflection replies to the requester without human review, so
-    # the bar is high. Below this the article is a routing hint, not an answer.
-    kb_deflection_threshold: float = 0.85
+    # Factor 6. Measured, not guessed: on 22 calibration queries correct
+    # articles scored 0.475 to 0.785 and irrelevant ones topped out at 0.361.
+    # This is the midpoint of that gap. The original 0.85 was invented before
+    # any embedding existed and would have meant deflection never fired.
+    # See scripts/calibrate_retrieval.py and docs/DECISIONS.md D6.
+    kb_deflection_threshold: float = 0.42
 
     # Factor 1. Auto-resolve closes the ticket outright, so it needs both a
-    # whitelisted category and a confident templated match.
-    auto_resolve_threshold: float = 0.80
+    # whitelisted category and a confident templated match. Calibrated: correct
+    # template matches scored 0.593 to 0.725, and password-account tickets that
+    # no template should answer topped out at 0.446, including a suspected
+    # account compromise at 0.375. This is the midpoint of that gap.
+    auto_resolve_threshold: float = 0.52
 
     # Factor 7. Same requester, same symptoms, inside this window.
-    duplicate_similarity_threshold: float = 0.80
+    # The weakest calibrated threshold in the policy. Ticket-to-ticket scores
+    # overlap: genuine duplicates ran 0.546 to 0.779, while different faults on
+    # the same device reached 0.856 ("prints blank pages" against "out of
+    # paper"). No threshold separates them, so this value trades recall for
+    # precision and the action links tickets rather than merging them. A second
+    # signal is needed to fix it properly. See docs/DECISIONS.md D7.
+    duplicate_similarity_threshold: float = 0.56
     duplicate_window: timedelta = timedelta(days=7)
 
     # Factor 4. Several requesters hitting the same thing at once is an
     # incident, not a queue of unrelated tickets.
     incident_min_distinct_requesters: int = 3
     incident_window: timedelta = timedelta(hours=1)
-    incident_similarity_threshold: float = 0.75
+    # Same overlapping distribution as duplicates, same trade-off. Grouping
+    # unrelated tickets into one incident is the failure mode to avoid.
+    incident_similarity_threshold: float = 0.56
 
     # Factor 8. Rolling-baseline comparison feeding incident detection and
     # the trend dashboard.

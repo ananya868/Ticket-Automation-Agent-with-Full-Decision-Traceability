@@ -62,13 +62,17 @@ class TestKnownTemplatedIssue:
         assert "not approved" in result.evidence
 
     @pytest.mark.parametrize(
-        ("score", "expected"),
-        [(0.79, False), (0.80, True), (0.81, True)],
+        ("delta", "expected"),
+        # Relative to the calibrated threshold, so recalibrating the policy
+        # cannot silently invalidate this test. The boundary is inclusive.
+        [(-0.01, False), (0.0, True), (0.01, True)],
     )
-    def test_threshold_boundary(self, extracted, score, expected):
+    def test_threshold_boundary(self, extracted, delta, expected):
         password = extracted.model_copy(update={"category": IssueCategory.PASSWORD_ACCOUNT})
         fix = TemplatedFix(
-            template_id="TPL-1", category=IssueCategory.PASSWORD_ACCOUNT, score=score
+            template_id="TPL-1",
+            category=IssueCategory.PASSWORD_ACCOUNT,
+            score=P.auto_resolve_threshold + delta,
         )
         result = factors.check_known_templated_issue(ctx(password, templated_fix=fix), P)
         assert result.triggered is expected
@@ -196,9 +200,9 @@ class TestSlaRisk:
 
 
 class TestKbSimilarity:
-    @pytest.mark.parametrize(("score", "expected"), [(0.84, False), (0.85, True), (0.99, True)])
-    def test_threshold_boundary(self, extracted, score, expected):
-        match = KBMatch(article_id="KB-1", score=score, title="VPN")
+    @pytest.mark.parametrize(("delta", "expected"), [(-0.01, False), (0.0, True), (0.2, True)])
+    def test_threshold_boundary(self, extracted, delta, expected):
+        match = KBMatch(article_id="KB-1", score=P.kb_deflection_threshold + delta, title="VPN")
         result = factors.check_kb_similarity(ctx(extracted, kb_matches=[match]), P)
         assert result.triggered is expected
 

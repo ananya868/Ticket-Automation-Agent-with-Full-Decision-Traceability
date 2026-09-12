@@ -1,0 +1,62 @@
+{
+  "version": "1.0.0",
+  "description": "Queries for calibrating retrieval thresholds and measuring search quality. Deliberately separate from the golden ticket set: thresholds tuned on the evaluation data would make the evaluation meaningless. Each query names the article that should be found, or null when the knowledge base genuinely has no answer, which is what stops a threshold being tuned so low that everything matches something.",
+  "queries": [
+    {"text": "I can't remember my Windows password and need to set a new one", "expected_article_id": "KB-101", "language": "en"},
+    {"text": "Passwort vergessen, wie kann ich es selbst zuruecksetzen?", "expected_article_id": "KB-102", "language": "de"},
+    {"text": "My account keeps getting locked after a few sign-in tries", "expected_article_id": "KB-110", "language": "en"},
+    {"text": "The VPN keeps dropping every ten minutes when I work from home", "expected_article_id": "KB-120", "language": "en"},
+    {"text": "Die VPN-Verbindung trennt sich staendig nach wenigen Minuten", "expected_article_id": "KB-121", "language": "de"},
+    {"text": "How do I get my iPhone onto the office wifi network?", "expected_article_id": "KB-130", "language": "en"},
+    {"text": "Mein Handy verbindet sich nicht mit dem WLAN im Buero", "expected_article_id": "KB-131", "language": "de"},
+    {"text": "Outlook calendar is not updating with new meetings", "expected_article_id": "KB-140", "language": "en"},
+    {"text": "I get no Teams notifications on my laptop any more", "expected_article_id": "KB-141", "language": "en"},
+    {"text": "Teams zeigt mir keine Benachrichtigungen mehr an", "expected_article_id": "KB-142", "language": "de"},
+    {"text": "Excel does not recalculate my formulas automatically", "expected_article_id": "KB-150", "language": "en"},
+    {"text": "The battery on my ThinkPad only lasts about an hour", "expected_article_id": "KB-160", "language": "en"},
+    {"text": "Der Drucker zieht das Papier schief ein und verklemmt", "expected_article_id": "KB-161", "language": "de"},
+    {"text": "I need access to the finance shared folder for a project", "expected_article_id": "KB-170", "language": "en"},
+    {"text": "Wie beantrage ich Zugriff auf ein Netzlaufwerk?", "expected_article_id": "KB-171", "language": "de"},
+    {"text": "My second screen is not detected after I dock the laptop", "expected_article_id": "KB-180", "language": "en"},
+    {"text": "Can I get a parking permit for the underground garage?", "expected_article_id": null, "language": "en"},
+    {"text": "What is the submission deadline for expense reports this quarter?", "expected_article_id": null, "language": "en"},
+    {"text": "Ich moechte einen hoehenverstellbaren Schreibtisch bestellen", "expected_article_id": null, "language": "de"},
+    {"text": "The coffee machine on the second floor is broken again", "expected_article_id": null, "language": "en"},
+    {"text": "Who do I talk to about booking the large meeting room?", "expected_article_id": null, "language": "en"},
+    {"text": "Wann findet die naechste Betriebsversammlung statt?", "expected_article_id": null, "language": "de"}
+  ],
+  "template_queries": [
+    {"text": "Please reset my Windows password, I forgot it", "expected_template_id": "TPL-PW-RESET", "category": "password_account"},
+    {"text": "Bitte mein Passwort zuruecksetzen, ich habe es vergessen", "expected_template_id": "TPL-PW-RESET", "category": "password_account"},
+    {"text": "My account is locked after too many attempts, please unlock it", "expected_template_id": "TPL-PW-UNLOCK", "category": "password_account"},
+    {"text": "Mein Konto ist nach drei Fehlversuchen gesperrt", "expected_template_id": "TPL-PW-UNLOCK", "category": "password_account"},
+    {"text": "My password expired and I cannot log in any more", "expected_template_id": "TPL-PW-EXPIRED", "category": "password_account"},
+    {"text": "I would like to change my password, how does that work?", "expected_template_id": "TPL-PW-CHANGE", "category": "password_account"}
+  ],
+  "template_negative_queries": [
+    {"text": "I think someone else has logged into my account, it may be compromised", "category": "password_account", "why": "A suspected compromise needs a human and a security process, never a templated reset reply."},
+    {"text": "Please create a second test account for me under a different name", "category": "password_account", "why": "Creating accounts is a request with approval, not a standard fix."},
+    {"text": "My account shows the wrong department after the reorganisation", "category": "password_account", "why": "A directory data correction, which no password template addresses."},
+    {"text": "Bitte loeschen Sie das Konto meines ausgeschiedenen Kollegen", "category": "password_account", "why": "Offboarding is an HR-driven process with approvals."},
+    {"text": "Why does the company force a password change every six months?", "category": "password_account", "why": "A policy question, not a fault to fix."},
+    {"text": "Mein Kollege braucht Zugriff auf mein Postfach waehrend meines Urlaubs", "category": "password_account", "why": "A delegation request needing the mailbox owner's approval."}
+  ],
+  "ticket_pairs": [
+    {"a": "VPN drops every ten minutes since yesterday", "b": "My VPN keeps disconnecting all morning", "same_issue": true},
+    {"a": "VPN bricht staendig ab", "b": "The VPN connection keeps cutting out", "same_issue": true, "note": "Cross-lingual pair: duplicate detection must work across German and English."},
+    {"a": "Cannot log in to SAP, password rejected", "b": "SAP login fails, it says my password is wrong", "same_issue": true},
+    {"a": "Printer on floor 3 prints blank pages", "b": "Der Drucker im 3. Stock druckt nur leere Seiten", "same_issue": true},
+    {"a": "Second monitor not detected after docking", "b": "External screen stays black when I dock", "same_issue": true},
+    {"a": "Teams calls drop after a few seconds", "b": "Teams-Anrufe brechen nach Sekunden ab", "same_issue": true},
+    {"a": "Need access to the finance shared drive", "b": "Please grant me the finance folder permissions", "same_issue": true},
+    {"a": "VPN drops every ten minutes since yesterday", "b": "VPN password expired and I cannot set a new one", "same_issue": false, "note": "Hard negative: same system, different problem."},
+    {"a": "Cannot log in to SAP, password rejected", "b": "SAP is completely down for the whole finance team", "same_issue": false, "note": "Hard negative: same system, one is personal and one is an outage."},
+    {"a": "Printer on floor 3 prints blank pages", "b": "Printer on floor 3 is out of paper", "same_issue": false, "note": "Hard negative: same device, different fault."},
+    {"a": "My laptop battery drains in an hour", "b": "My laptop will not boot at all", "same_issue": false},
+    {"a": "Need access to the finance shared drive", "b": "Need access to the marketing Confluence space", "same_issue": false, "note": "Hard negative: same kind of request, different resource."},
+    {"a": "Outlook calendar not syncing", "b": "Outlook crashes when I open an attachment", "same_issue": false, "note": "Hard negative: same application, different fault."},
+    {"a": "Forgot my Windows password", "b": "Mein Konto ist nach drei Fehlversuchen gesperrt", "same_issue": false, "note": "Hard negative: both password-account, but a reset and a lockout are different fixes."},
+    {"a": "Wi-Fi in meeting room Berlin keeps dropping", "b": "Guest Wi-Fi portal will not load in reception", "same_issue": false},
+    {"a": "Excel formulas do not recalculate", "b": "Excel freezes when opening large files", "same_issue": false, "note": "Hard negative: same application, different fault."}
+  ]
+}

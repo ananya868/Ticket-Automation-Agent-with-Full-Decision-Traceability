@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Bilingual synthetic IT helpdesk tickets with hand-written labels and fixed retrieval context. Labels follow data/golden/LABELING_GUIDE.md. Reviewed in v1.1 by an AI-assisted consensus review, not a human; see the guide.",
   "cases": [
     {
@@ -27,7 +27,7 @@
       "channel": "web_form",
       "age_minutes": 8,
       "expected": {"category": "password_account", "affected_system_any": ["windows", "windows account"], "urgency": "blocking", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.95}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.715}},
       "notes": "Conflict case. A confident unlock template exists and would auto-resolve, but 'cannot work at all' is blocking and severity outranks auto-resolution."
     },
     {
@@ -47,9 +47,9 @@
       "age_minutes": 6,
       "expected": {"category": "network_connectivity", "affected_system_any": ["wi-fi", "wifi", "wlan", "wireless"], "urgency": "blocking", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "priority_escalation"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-0501", "requester_identity": "priya.nair@corp.com", "minutes_ago": 10, "score": 0.91, "category": "network_connectivity"},
-        {"ticket_id": "S-0502", "requester_identity": "chen.wei@corp.com", "minutes_ago": 15, "score": 0.89, "category": "network_connectivity"},
-        {"ticket_id": "S-0503", "requester_identity": "noah.klein@corp.de", "minutes_ago": 20, "score": 0.90, "category": "network_connectivity"}
+        {"ticket_id": "S-0501", "requester_identity": "priya.nair@corp.com", "minutes_ago": 10, "score": 0.714, "category": "network_connectivity"},
+        {"ticket_id": "S-0502", "requester_identity": "chen.wei@corp.com", "minutes_ago": 15, "score": 0.694, "category": "network_connectivity"},
+        {"ticket_id": "S-0503", "requester_identity": "noah.klein@corp.de", "minutes_ago": 20, "score": 0.704, "category": "network_connectivity"}
       ]},
       "notes": "Conflict case. Four requesters in 20 minutes is an incident pattern, but this requester cannot work at all, and severity outranks incident grouping."
     },
@@ -79,7 +79,7 @@
       "age_minutes": 20,
       "expected": {"category": "software_bug", "affected_system_any": ["outlook"], "urgency": "blocking", "language": "de", "error_code": null, "has_first_occurrence": true, "ambiguous": false, "action": "priority_escalation"},
       "context": {"requester_history": [
-        {"ticket_id": "H-0801", "requester_identity": "lukas.hoffmann@corp.de", "minutes_ago": 1440, "score": 0.90, "category": "software_bug"}
+        {"ticket_id": "H-0801", "requester_identity": "lukas.hoffmann@corp.de", "minutes_ago": 1440, "score": 0.68, "category": "software_bug"}
       ]},
       "notes": "Conflict case. The same person reported this yesterday, which is a duplicate, but a day without working is blocking and severity outranks duplicate linking."
     },
@@ -91,8 +91,8 @@
       "age_minutes": 5,
       "expected": {"category": "network_connectivity", "affected_system_any": ["vpn", "cisco", "anyconnect", "cisco client"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-0901", "requester_identity": "paul.koch@corp.de", "minutes_ago": 10, "score": 0.88, "category": "network_connectivity"},
-        {"ticket_id": "S-0902", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 25, "score": 0.86, "category": "network_connectivity"}
+        {"ticket_id": "S-0901", "requester_identity": "paul.koch@corp.de", "minutes_ago": 10, "score": 0.685, "category": "network_connectivity"},
+        {"ticket_id": "S-0902", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 25, "score": 0.666, "category": "network_connectivity"}
       ]},
       "notes": "Two other requesters within the hour plus this one makes three distinct people. Incident."
     },
@@ -104,9 +104,9 @@
       "age_minutes": 7,
       "expected": {"category": "software_bug", "affected_system_any": ["teams", "microsoft teams", "teams-anrufe"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-1001", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 12, "score": 0.90, "category": "software_bug"},
-        {"ticket_id": "S-1002", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 30, "score": 0.87, "category": "software_bug"},
-        {"ticket_id": "S-1003", "requester_identity": "lena.schmidt@corp.de", "minutes_ago": 40, "score": 0.85, "category": "software_bug"}
+        {"ticket_id": "S-1001", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 12, "score": 0.704, "category": "software_bug"},
+        {"ticket_id": "S-1002", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 30, "score": 0.675, "category": "software_bug"},
+        {"ticket_id": "S-1003", "requester_identity": "lena.schmidt@corp.de", "minutes_ago": 40, "score": 0.656, "category": "software_bug"}
       ]},
       "notes": "Four distinct requesters in 40 minutes. Incident."
     },
@@ -118,8 +118,8 @@
       "age_minutes": 9,
       "expected": {"category": "software_bug", "affected_system_any": ["jira"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-1101", "requester_identity": "james.carter@corp.com", "minutes_ago": 5, "score": 0.80, "category": "software_bug"},
-        {"ticket_id": "S-1102", "requester_identity": "olivia.brown@corp.com", "minutes_ago": 50, "score": 0.79, "category": "software_bug"}
+        {"ticket_id": "S-1101", "requester_identity": "james.carter@corp.com", "minutes_ago": 5, "score": 0.608, "category": "software_bug"},
+        {"ticket_id": "S-1102", "requester_identity": "olivia.brown@corp.com", "minutes_ago": 50, "score": 0.598, "category": "software_bug"}
       ]},
       "notes": "Three distinct requesters inside the hour, similarity just above the 0.75 incident threshold."
     },
@@ -131,8 +131,8 @@
       "age_minutes": 3,
       "expected": {"category": "network_connectivity", "affected_system_any": ["wlan", "wifi", "wi-fi"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-1201", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 15, "score": 0.92, "category": "network_connectivity"},
-        {"ticket_id": "S-1202", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 30, "score": 0.90, "category": "network_connectivity"}
+        {"ticket_id": "S-1201", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 15, "score": 0.723, "category": "network_connectivity"},
+        {"ticket_id": "S-1202", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 30, "score": 0.704, "category": "network_connectivity"}
       ]},
       "notes": "Three distinct requesters about the same room's Wi-Fi within 30 minutes. Incident."
     },
@@ -144,9 +144,9 @@
       "age_minutes": 5,
       "expected": {"category": "hardware_fault", "affected_system_any": ["badge reader", "card reader", "reader"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "flag_potential_incident"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-1301", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 8, "score": 0.93, "category": "hardware_fault"},
-        {"ticket_id": "S-1302", "requester_identity": "emma.richter@corp.de", "minutes_ago": 14, "score": 0.91, "category": "hardware_fault"},
-        {"ticket_id": "S-1303", "requester_identity": "priya.nair@corp.com", "minutes_ago": 22, "score": 0.90, "category": "hardware_fault"}
+        {"ticket_id": "S-1301", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 8, "score": 0.733, "category": "hardware_fault"},
+        {"ticket_id": "S-1302", "requester_identity": "emma.richter@corp.de", "minutes_ago": 14, "score": 0.714, "category": "hardware_fault"},
+        {"ticket_id": "S-1303", "requester_identity": "priya.nair@corp.com", "minutes_ago": 22, "score": 0.704, "category": "hardware_fault"}
       ]},
       "notes": "Four distinct people at the same door. Incident."
     },
@@ -188,7 +188,7 @@
       "age_minutes": 30,
       "expected": {"category": "access_request", "affected_system_any": ["sharepoint", "finance sharepoint", "finance sharepoint site"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {"requester_history": [
-        {"ticket_id": "H-1701", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 4320, "score": 0.92, "category": "access_request"}
+        {"ticket_id": "H-1701", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 4320, "score": 0.704, "category": "access_request"}
       ]},
       "notes": "Same requester asked 3 days ago about the same site. Link, do not reopen."
     },
@@ -200,7 +200,7 @@
       "age_minutes": 25,
       "expected": {"category": "access_request", "affected_system_any": ["projektordner", "laufwerk p", "laufwerk", "ordner", "p:"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {"requester_history": [
-        {"ticket_id": "H-1801", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 2880, "score": 0.94, "category": "access_request"}
+        {"ticket_id": "H-1801", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 2880, "score": 0.728, "category": "access_request"}
       ]},
       "notes": "Identity normalization case. The earlier ticket came from anna.mueller@corp.de, this one from 'Anna Müller'. The duplicate only fires if both collapse to one requester ID."
     },
@@ -212,7 +212,7 @@
       "age_minutes": 10,
       "expected": {"category": "other", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": true, "action": "duplicate_detection"},
       "context": {"requester_history": [
-        {"ticket_id": "H-1901", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 1500, "score": 0.85, "category": "hardware_fault"}
+        {"ticket_id": "H-1901", "requester_identity": "jonas.weber@corp.de", "minutes_ago": 1500, "score": 0.62, "category": "hardware_fault"}
       ]},
       "notes": "Conflict case. On its own this names nothing and would ask for clarification, but retrieval links it to the same person's ticket from yesterday, and duplicate outranks clarification."
     },
@@ -224,7 +224,7 @@
       "age_minutes": 40,
       "expected": {"category": "hardware_fault", "affected_system_any": ["monitor", "zweiter monitor", "bildschirm"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {"requester_history": [
-        {"ticket_id": "H-2001", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 7200, "score": 0.90, "category": "hardware_fault"}
+        {"ticket_id": "H-2001", "requester_identity": "sophie.becker@corp.de", "minutes_ago": 7200, "score": 0.68, "category": "hardware_fault"}
       ]},
       "notes": "Same requester, same flickering monitor, 5 days ago. Inside the 7 day window."
     },
@@ -236,7 +236,7 @@
       "age_minutes": 18,
       "expected": {"category": "software_bug", "affected_system_any": ["adobe acrobat", "acrobat", "adobe"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {"requester_history": [
-        {"ticket_id": "H-2101", "requester_identity": "chen.wei@corp.com", "minutes_ago": 2880, "score": 0.88, "category": "software_bug"}
+        {"ticket_id": "H-2101", "requester_identity": "chen.wei@corp.com", "minutes_ago": 2880, "score": 0.656, "category": "software_bug"}
       ]},
       "notes": "Same requester, same crash, 2 days ago."
     },
@@ -249,9 +249,9 @@
       "expected": {"category": "software_bug", "affected_system_any": ["outlook", "calendar", "outlook calendar"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {
         "requester_history": [
-          {"ticket_id": "H-2201", "requester_identity": "emma.richter@corp.de", "minutes_ago": 1440, "score": 0.90, "category": "software_bug"}
+          {"ticket_id": "H-2201", "requester_identity": "emma.richter@corp.de", "minutes_ago": 1440, "score": 0.68, "category": "software_bug"}
         ],
-        "kb_matches": [{"article_id": "KB-410", "score": 0.90, "title": "Fix Outlook calendar sync"}]
+        "kb_matches": [{"article_id": "KB-410", "score": 0.547, "title": "Fix Outlook calendar sync"}]
       },
       "notes": "Conflict case. The KB article clears the deflection threshold, but the requester says it already failed, and the duplicate link outranks sending it again."
     },
@@ -264,9 +264,9 @@
       "expected": {"category": "password_account", "affected_system_any": ["sso", "sso-passwort", "sso passwort", "sso-passworts"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "duplicate_detection"},
       "context": {
         "requester_history": [
-          {"ticket_id": "H-2301", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 45, "score": 0.93, "category": "password_account"}
+          {"ticket_id": "H-2301", "requester_identity": "felix.wagner@corp.de", "minutes_ago": 45, "score": 0.716, "category": "password_account"}
         ],
-        "templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.95}
+        "templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.715}
       },
       "notes": "Conflict case. A reset template would normally auto-resolve, but the same request was filed 45 minutes ago and evidently did not work. Duplicate outranks auto-resolve."
     },
@@ -295,7 +295,7 @@
       "channel": "web_form",
       "age_minutes": 10,
       "expected": {"category": "password_account", "affected_system_any": [], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "request_clarification"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.90}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.65}},
       "notes": "Conflict case. The intent is clear, so not ambiguous, but it does not say which account. A reset template exists, and missing information outranks auto-resolve, so the agent asks which system rather than resetting an unknown one."
     },
     {
@@ -342,7 +342,7 @@
       "channel": "web_form",
       "age_minutes": 10,
       "expected": {"category": "password_account", "affected_system_any": ["windows"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.93}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.689}},
       "notes": "Whitelisted category, named system, confident template. Auto-resolve."
     },
     {
@@ -352,7 +352,7 @@
       "channel": "email",
       "age_minutes": 8,
       "expected": {"category": "password_account", "affected_system_any": ["outlook", "outlook-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.90}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.65}},
       "notes": "German password reset for a named system. Auto-resolve."
     },
     {
@@ -362,7 +362,7 @@
       "channel": "chat_widget",
       "age_minutes": 20,
       "expected": {"category": "password_account", "affected_system_any": ["vpn"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-EXPIRED", "score": 0.88}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-EXPIRED", "score": 0.624}},
       "notes": "Expired password is an account problem, not a network one, even though the system is the VPN."
     },
     {
@@ -372,7 +372,7 @@
       "channel": "web_form",
       "age_minutes": 15,
       "expected": {"category": "password_account", "affected_system_any": ["sap", "sap-konto"], "urgency": "high", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.91}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.663}},
       "notes": "Repeated failed attempts make this high urgency, which does not block auto-resolution. Only blocking does."
     },
     {
@@ -382,7 +382,7 @@
       "channel": "chat_widget",
       "age_minutes": 5,
       "expected": {"category": "password_account", "affected_system_any": ["okta"], "urgency": "high", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.92}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-UNLOCK", "score": 0.676}},
       "notes": "Lockout after repeated attempts. High, auto-resolvable."
     },
     {
@@ -393,8 +393,8 @@
       "age_minutes": 10,
       "expected": {"category": "password_account", "affected_system_any": ["windows", "windows-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
       "context": {
-        "templated_fix": {"template_id": "TPL-PW-CHANGE", "score": 0.87},
-        "kb_matches": [{"article_id": "KB-120", "score": 0.93, "title": "Passwort ändern unter Windows"}]
+        "templated_fix": {"template_id": "TPL-PW-CHANGE", "score": 0.611},
+        "kb_matches": [{"article_id": "KB-120", "score": 0.623, "title": "Passwort ändern unter Windows"}]
       },
       "notes": "Conflict case. A KB article scores higher than the template, but applying the fix outranks pointing at an article."
     },
@@ -405,7 +405,7 @@
       "channel": "email",
       "age_minutes": 12,
       "expected": {"category": "password_account", "affected_system_any": ["hr portal", "portal"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "auto_resolve"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.80}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.52}},
       "notes": "Boundary case. The template scores exactly 0.80, and the threshold is inclusive."
     },
     {
@@ -415,7 +415,7 @@
       "channel": "web_form",
       "age_minutes": 30,
       "expected": {"category": "hardware_fault", "affected_system_any": ["laptop", "battery", "laptop battery"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-205", "score": 0.90, "title": "Improve laptop battery life"}]},
+      "context": {"kb_matches": [{"article_id": "KB-205", "score": 0.547, "title": "Improve laptop battery life"}]},
       "notes": "Strong KB match, nothing else fires. Deflect."
     },
     {
@@ -425,7 +425,7 @@
       "channel": "chat_widget",
       "age_minutes": 20,
       "expected": {"category": "software_bug", "affected_system_any": ["teams", "microsoft teams", "teams-benachrichtigungen"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-331", "score": 0.88, "title": "Teams-Benachrichtigungen aktivieren"}]},
+      "context": {"kb_matches": [{"article_id": "KB-331", "score": 0.496, "title": "Teams-Benachrichtigungen aktivieren"}]},
       "notes": "German ticket, German KB article above threshold. Deflect."
     },
     {
@@ -435,7 +435,7 @@
       "channel": "email",
       "age_minutes": 25,
       "expected": {"category": "network_connectivity", "affected_system_any": ["wi-fi", "wifi", "wlan"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-512", "score": 0.91, "title": "Trust the corporate Wi-Fi certificate"}]},
+      "context": {"kb_matches": [{"article_id": "KB-512", "score": 0.572, "title": "Trust the corporate Wi-Fi certificate"}]},
       "notes": "Known annoyance with a known article. Deflect."
     },
     {
@@ -445,7 +445,7 @@
       "channel": "web_form",
       "age_minutes": 35,
       "expected": {"category": "hardware_fault", "affected_system_any": ["tastatur", "laptop", "keyboard"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-218", "score": 0.86, "title": "Laptop-Tastatur reagiert nicht"}]},
+      "context": {"kb_matches": [{"article_id": "KB-218", "score": 0.445, "title": "Laptop-Tastatur reagiert nicht"}]},
       "notes": "Near the threshold at 0.86, still above 0.85. Deflect."
     },
     {
@@ -455,7 +455,7 @@
       "channel": "email",
       "age_minutes": 1100,
       "expected": {"category": "software_bug", "affected_system_any": ["excel"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-340", "score": 0.92, "title": "Turn automatic calculation back on"}]},
+      "context": {"kb_matches": [{"article_id": "KB-340", "score": 0.597, "title": "Turn automatic calculation back on"}]},
       "notes": "Conflict case. At 1100 minutes against a 24 hour target the SLA factor fires, but a good article outranks SLA flagging."
     },
     {
@@ -465,7 +465,7 @@
       "channel": "chat_widget",
       "age_minutes": 15,
       "expected": {"category": "network_connectivity", "affected_system_any": ["wlan", "firmen-wlan", "wifi", "wi-fi", "handy"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-515", "score": 0.89, "title": "Smartphone mit Firmen-WLAN verbinden"}]},
+      "context": {"kb_matches": [{"article_id": "KB-515", "score": 0.521, "title": "Smartphone mit Firmen-WLAN verbinden"}]},
       "notes": "Standard onboarding question with an article. Deflect."
     },
     {
@@ -476,8 +476,8 @@
       "age_minutes": 20,
       "expected": {"category": "software_bug", "affected_system_any": ["chrome", "google chrome"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
       "context": {
-        "templated_fix": {"template_id": "TPL-BROWSER-RESET", "score": 0.95},
-        "kb_matches": [{"article_id": "KB-360", "score": 0.90, "title": "Chrome crashes with many tabs"}]
+        "templated_fix": {"template_id": "TPL-BROWSER-RESET", "score": 0.715},
+        "kb_matches": [{"article_id": "KB-360", "score": 0.547, "title": "Chrome crashes with many tabs"}]
       },
       "notes": "Whitelist case. A confident template exists, but software_bug is not approved for unattended auto-resolution, so it falls through to deflection."
     },
@@ -488,7 +488,7 @@
       "channel": "web_form",
       "age_minutes": 45,
       "expected": {"category": "hardware_fault", "affected_system_any": ["drucker", "printer"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "self_service_deflection"},
-      "context": {"kb_matches": [{"article_id": "KB-230", "score": 0.87, "title": "Papierstau und schiefer Einzug"}]},
+      "context": {"kb_matches": [{"article_id": "KB-230", "score": 0.471, "title": "Papierstau und schiefer Einzug"}]},
       "notes": "Common printer fault with an article above threshold."
     },
     {
@@ -525,7 +525,7 @@
       "channel": "web_form",
       "age_minutes": 100,
       "expected": {"category": "password_account", "affected_system_any": ["jira", "jira-passwort"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
-      "context": {"kb_matches": [{"article_id": "KB-125", "score": 0.60, "title": "Jira login problems"}]},
+      "context": {"kb_matches": [{"article_id": "KB-125", "score": 0.348, "title": "Jira login problems"}]},
       "notes": "No template retrieved, weak KB match. 100 minutes against the tight 2 hour password target is 83% elapsed."
     },
     {
@@ -544,7 +544,7 @@
       "channel": "chat_widget",
       "age_minutes": 1200,
       "expected": {"category": "hardware_fault", "affected_system_any": ["maus", "mauszeiger", "mouse", "cursor"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "sla_risk_flagging"},
-      "context": {"kb_matches": [{"article_id": "KB-240", "score": 0.84, "title": "Maus springt"}]},
+      "context": {"kb_matches": [{"article_id": "KB-240", "score": 0.408, "title": "Maus springt"}]},
       "notes": "Near-miss case. The KB article scores 0.84, one hundredth under the deflection threshold, so SLA flagging applies instead."
     },
     {
@@ -582,8 +582,8 @@
       "age_minutes": 15,
       "expected": {"category": "network_connectivity", "affected_system_any": ["citrix", "citrix-portal", "citrix portal"], "urgency": "normal", "language": "de", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
       "context": {"similar_recent": [
-        {"ticket_id": "S-5501", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 30, "score": 0.88, "category": "network_connectivity"},
-        {"ticket_id": "S-5502", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 90, "score": 0.88, "category": "network_connectivity"}
+        {"ticket_id": "S-5501", "requester_identity": "anna.mueller@corp.de", "minutes_ago": 30, "score": 0.685, "category": "network_connectivity"},
+        {"ticket_id": "S-5502", "requester_identity": "mia.schulz@corp.de", "minutes_ago": 90, "score": 0.685, "category": "network_connectivity"}
       ]},
       "notes": "Near-miss incident. One similar ticket is inside the hour and one is 90 minutes old, so only two distinct requesters fall in the window, one short of three."
     },
@@ -595,7 +595,7 @@
       "age_minutes": 20,
       "expected": {"category": "hardware_fault", "affected_system_any": ["scanner", "office scanner"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
       "context": {"requester_history": [
-        {"ticket_id": "H-5601", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 14400, "score": 0.90, "category": "hardware_fault"}
+        {"ticket_id": "H-5601", "requester_identity": "liam.walsh@corp.com", "minutes_ago": 14400, "score": 0.68, "category": "hardware_fault"}
       ]},
       "notes": "Near-miss duplicate. Same requester and symptom, but 10 days ago, outside the 7 day window."
     },
@@ -616,7 +616,7 @@
       "channel": "web_form",
       "age_minutes": 20,
       "expected": {"category": "password_account", "affected_system_any": ["confluence"], "urgency": "normal", "language": "en", "error_code": null, "has_first_occurrence": false, "ambiguous": false, "action": "route_with_context"},
-      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.75}},
+      "context": {"templated_fix": {"template_id": "TPL-PW-RESET", "score": 0.491}},
       "notes": "Near-miss auto-resolve. Whitelisted category and named system, but the template scores 0.75, under the 0.80 threshold."
     },
     {

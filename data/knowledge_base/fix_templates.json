@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "description": "Standard fixes the agent may apply without a human. Deliberately few: every template here is something the agent can close a ticket with, so the list is a policy decision (see docs/DECISIONS.md, D2). Only categories in AUTO_RESOLVABLE_CATEGORIES are ever matched.",
+  "templates": [
+    {
+      "template_id": "TPL-PW-RESET",
+      "category": "password_account",
+      "match_text": "I forgot my password and need it reset for Windows, Outlook, the intranet or another corporate account.",
+      "match_text_de": "Ich habe mein Passwort vergessen und brauche ein neues Passwort fuer Windows, Outlook, das Intranet oder ein anderes Firmenkonto.",
+      "reply_en": "We have sent a password reset link to your registered mobile number. Open portal.corp/reset, confirm the SMS code and choose a new password of at least 12 characters. It applies to Windows, Outlook and the intranet within two minutes. See KB-101.",
+      "reply_de": "Wir haben Ihnen einen Link zum Zuruecksetzen an Ihre hinterlegte Mobilnummer gesendet. Oeffnen Sie portal.corp/reset, bestaetigen Sie den SMS-Code und vergeben Sie ein neues Passwort mit mindestens 12 Zeichen. Es gilt nach zwei Minuten fuer Windows, Outlook und das Intranet. Siehe KB-102."
+    },
+    {
+      "template_id": "TPL-PW-UNLOCK",
+      "category": "password_account",
+      "match_text": "My account is locked after several failed sign-in attempts and I need it unlocked.",
+      "match_text_de": "Mein Konto ist nach mehreren Fehlversuchen gesperrt und muss entsperrt werden.",
+      "reply_en": "Your account has been unlocked. If it locks again within the hour, an old password saved on a phone or tablet is usually retrying in the background: remove the stored account from that device. See KB-110.",
+      "reply_de": "Ihr Konto wurde entsperrt. Sollte es sich innerhalb einer Stunde erneut sperren, versucht meist ein altes Passwort auf einem Handy oder Tablet die Anmeldung im Hintergrund: Entfernen Sie dort das gespeicherte Konto. Siehe KB-110."
+    },
+    {
+      "template_id": "TPL-PW-EXPIRED",
+      "category": "password_account",
+      "match_text": "My password expired and I cannot sign in until I set a new one.",
+      "match_text_de": "Mein Passwort ist abgelaufen und ich kann mich erst nach der Vergabe eines neuen Passworts anmelden.",
+      "reply_en": "Corporate passwords expire after 180 days. Set a new one at portal.corp/reset, then sign out of all devices once so they pick up the new credentials. See KB-101.",
+      "reply_de": "Firmenpasswoerter laufen nach 180 Tagen ab. Vergeben Sie unter portal.corp/reset ein neues Passwort und melden Sie sich danach auf allen Geraeten einmal ab, damit die neuen Zugangsdaten uebernommen werden. Siehe KB-102."
+    },
+    {
+      "template_id": "TPL-PW-CHANGE",
+      "category": "password_account",
+      "match_text": "I want to change my password and need to know how.",
+      "match_text_de": "Ich moechte mein Passwort aendern und weiss nicht wie.",
+      "reply_en": "Press Ctrl, Alt and Delete on a domain-joined machine and choose Change a password, or use portal.corp/reset from anywhere else. The new password must be at least 12 characters and cannot repeat your last five. See KB-101.",
+      "reply_de": "Druecken Sie auf einem Domaenenrechner Strg, Alt und Entf und waehlen Sie Kennwort aendern, oder nutzen Sie von ueberall portal.corp/reset. Das neue Passwort braucht mindestens 12 Zeichen und darf keines der letzten fuenf wiederholen. Siehe KB-102."
+    }
+  ]
+}

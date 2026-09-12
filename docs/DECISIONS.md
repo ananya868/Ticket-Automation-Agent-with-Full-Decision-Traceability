@@ -76,3 +76,56 @@ OpenAI error messages include the organisation ID. The LLM client now
 replaces it with `org-REDACTED` before the message is stored anywhere, so it
 never reaches traces, reports, or logs. Two evaluation reports committed
 before this change contained it and were redacted in the working tree.
+
+## D6. Retrieval thresholds are measured, not chosen
+
+**Date:** 2026-09-12
+
+Deflection fires at 0.42 and auto-resolve at 0.52. Both come from
+`scripts/calibrate_retrieval.py` against a calibration query set that is
+deliberately separate from the golden tickets.
+
+**Why.** The original values (0.85 and 0.80) were written before any embedding
+existed, assuming similarity behaves like a probability. It does not. Measured
+on 22 queries, correct articles scored 0.475 to 0.785 while irrelevant ones
+topped out at 0.361, so **the old 0.85 threshold would have meant self-service
+deflection never fired once in production**. The same held for templates:
+correct matches ran 0.593 to 0.725 against an 0.80 threshold.
+
+Each adopted value is the midpoint of the gap rather than the F1-optimal
+point, which sits exactly on the highest wrong answer and would start firing
+on one slightly better negative.
+
+Retrieval quality itself: recall@1 of 16/16, including German questions
+finding German articles.
+
+The golden set's synthetic context scores were rescaled onto this measured
+scale (`scripts/rescale_golden_scores.py`, set version 1.2.0). The oracle test
+proves no expected action changed.
+
+**Would change if** the knowledge base grows or the embedding model changes.
+Both shift the distribution, so recalibrate and re-record rather than nudging
+a number.
+
+## D7. Duplicate detection cannot rely on similarity alone
+
+**Date:** 2026-09-12
+
+Duplicate and incident thresholds are both 0.56, and this is the weakest part
+of the policy. Unlike the knowledge base, ticket-to-ticket scores **overlap**:
+
+- genuine duplicates scored 0.546 to 0.779
+- different faults on the same device reached 0.856 ("printer prints blank
+  pages" against "printer is out of paper")
+
+No threshold separates them. 0.56 trades recall for precision, and the chosen
+action links tickets rather than merging them, so a wrong link is visible and
+reversible rather than silently closing a real problem.
+
+**What would fix it**, in rough order of cost: requiring symptom-keyword
+overlap as a second signal, comparing the affected system as well as the text,
+or asking the premium model to judge only the borderline band, in the same
+spirit as the ambiguity escalation in extraction.
+
+**Not fixed now** because it needs its own labelled pair set and its own
+measurement, and inventing a cleverer threshold would only hide the overlap.
