@@ -209,6 +209,31 @@ def main() -> int:
     summarise("different issue", different_scores)
     report_threshold("duplicate and incident", same_scores, different_scores)
 
+    print("\n" + "=" * 78)
+    print("SEMANTIC CACHE (when may one ticket reuse another's extraction)")
+    print("=" * 78)
+
+    # The strictest threshold in the system. A cache hit replaces the model's
+    # reading of a ticket, so a false hit is not a slower answer, it is a wrong
+    # one: the wrong system, the wrong fix, or the wrong floor of the building.
+    cache_pairs = data["cache_pairs"]
+    cache_texts = [t for pair in cache_pairs for t in (pair["a"], pair["b"])]
+    cache_vectors = embedder.embed(cache_texts).vectors
+
+    same_ticket: list[float] = []
+    different_ticket: list[float] = []
+    for index, pair in enumerate(cache_pairs):
+        left, right = cache_vectors[2 * index], cache_vectors[2 * index + 1]
+        score = max(0.0, min(1.0, sum(x * y for x, y in zip(left, right, strict=True))))
+        (same_ticket if pair["same_ticket"] else different_ticket).append(score)
+        label = "same" if pair["same_ticket"] else "different"
+        print(f"{label:<10} {score:.3f}  {pair['a'][:32]:<32} | {pair['b'][:32]}")
+
+    print()
+    summarise("same ticket, may reuse", same_ticket)
+    summarise("different, must not reuse", different_ticket)
+    report_threshold("cache", same_ticket, different_ticket)
+
     print(f"\nembedding cost for this calibration ${embedder.total_cost_usd:.6f}")
     return 0
 

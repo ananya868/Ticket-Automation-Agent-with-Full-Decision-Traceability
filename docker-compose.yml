@@ -22,14 +22,20 @@ services:
       - qdrant_data:/qdrant/storage
 
   redis:
-    image: redis:7.4-alpine
+    # Redis Stack, not plain Redis: the semantic cache needs the RediSearch
+    # vector index, and plain Redis ships no modules. Everything else (Langfuse
+    # included) sees an ordinary Redis on the same port.
+    image: redis/redis-stack-server:7.4.0-v3
     profiles: ["core"]
     restart: unless-stopped
-    command: >
-      redis-server
-      --requirepass ${REDIS_PASSWORD:-localdev}
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lru
+    environment:
+      # volatile-lru rather than allkeys-lru: cache entries carry a TTL and may
+      # be evicted, but an index dropped under memory pressure would fail
+      # silently, and Langfuse's queues share this instance.
+      REDIS_ARGS: >-
+        --requirepass ${REDIS_PASSWORD:-localdev}
+        --maxmemory 512mb
+        --maxmemory-policy volatile-lru
     # Published on 6380, not 6379: a Windows Redis service on this host
     # starts automatically and claims 6379 after every reboot. Langfuse still
     # reaches this container as redis:6379 over the compose network.

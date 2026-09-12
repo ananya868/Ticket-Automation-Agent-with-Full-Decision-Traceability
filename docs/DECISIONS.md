@@ -129,3 +129,39 @@ spirit as the ambiguity escalation in extraction.
 
 **Not fixed now** because it needs its own labelled pair set and its own
 measurement, and inventing a cleverer threshold would only hide the overlap.
+
+## D8. The semantic cache is gated by specifics, not by similarity alone
+
+**Date:** 2026-09-12
+
+A cache hit needs two independent agreements: embedding similarity at or above
+0.80, **and** both texts naming the same numbers and the same systems.
+
+**Why.** Similarity on its own is unsafe here, and the calibration shows it
+plainly:
+
+| pair | similarity | same ticket? |
+|------|-----------|--------------|
+| printer on floor 2 jammed / floor 3 jammed | **0.954** | no |
+| I cannot log in to the intranet / I am unable to log in to the intranet | 0.959 | yes |
+| finance shared drive / HR shared drive | 0.795 | no |
+| I forgot my password / I have forgotten my password | 0.925 | yes |
+
+The two printers score higher than five of the six genuine paraphrases. No
+threshold separates them, and unlike a retrieval mistake a cache mistake is
+not a weaker suggestion: it replaces the model's reading, so the ticket gets
+the wrong floor attached and the audit record says the agent read it that way.
+
+What distinguishes those pairs is not meaning but specifics, which are
+deterministic and free to check. With the guard in place, all 6 paraphrases
+are reusable and every different-ticket pair is refused, either by the guard
+(numbers or systems disagree) or by the threshold.
+
+**Trade-offs accepted.** The system vocabulary is a literal list, so an unknown
+product name is not protected by the guard, only by the threshold and the
+number check. The guard errs toward rejecting, and a rejection costs one
+ordinary model call.
+
+**Would change if** the miss rate proves expensive in real traffic, in which
+case the honest fix is a better discriminator (entity extraction over the
+ticket text) rather than a lower threshold.

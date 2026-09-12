@@ -29,6 +29,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
+from ticket_agent.cache.semantic import SemanticCache
 from ticket_agent.domain.enums import ModelTier
 from ticket_agent.evaluation.golden import EVAL_NOW, GoldenCase, GoldenSet
 from ticket_agent.evaluation.scoring import SCORED_FIELDS, ActionConfusion, Tally, score_extraction
@@ -43,7 +44,8 @@ KNOWN_LIMITS = [
     "Retrieval context is fixed per case by design, so action accuracy measures the decision "
     "layer given correct retrieval. Live Qdrant search exists and is measured separately by "
     "scripts/calibrate_retrieval.py.",
-    "Redis semantic caching is not built yet, so it contributes nothing to the cost figures.",
+    "The semantic cache only pays off on repeat traffic. A single pass over 60 distinct "
+    "tickets warms it and hits nothing, so run with --repeat to measure it.",
 ]
 
 
@@ -86,6 +88,11 @@ class EvalReport:
     action_mistakes: dict[str, int]
     fallbacks: int
     cost_ceiling_hits: int
+    cache_hits: int
+    cache_hit_rate: float
+    cache_guard_rejections: int
+    cache_errors: int
+    cache_embedding_cost_usd: float
     retries: int | None
     breaker_fast_failures: int | None
     escalations: int
@@ -120,12 +127,20 @@ def run_eval(
     store: TraceStore,
     model_cheap: str,
     model_premium: str,
+    cache: SemanticCache | None = None,
     limit: int | None = None,
 ) -> EvalReport:
     started = datetime.now(UTC)
     run_id = f"{mode[:3]}-{started:%Y%m%dT%H%M%S}"
     prefix = f"{run_id}:"
     cases = golden.cases[:limit] if limit else golden.cases
+    # Snapshotted, because a cache lives across runs. Reporting its lifetime
+    # counters as this run's hit rate would understate a warm second pass.
+    cache_before = (
+        (cache.hits, cache.misses, cache.guard_rejections, cache.errors, cache.embedding_cost_usd)
+        if cache
+        else (0, 0, 0, 0, 0.0)
+    )
     retries_before = getattr(llm, "retries", None)
     fast_failures_before = getattr(llm, "fast_failures", None)
 
@@ -148,6 +163,9 @@ def run_eval(
                 now=EVAL_NOW,
                 build_context=_context_builder(case, prefix),
                 force_baseline=(mode == "baseline"),
+                # Never in baseline mode: that run prices an unoptimised
+                # pipeline, so caching would flatter it.
+                cache=cache if mode == "optimized" else None,
             )
         except UnloggedDecisionError as exc:
             # The pipeline refused to act without a record. Correct behaviour,
@@ -234,6 +252,8 @@ def run_eval(
     total_input = sum(r.input_tokens for r in extracted_ok)
     total_cached = sum(r.cached_input_tokens for r in extracted_ok)
     total_cost = sum(r.cost_usd for r in results)
+    run_hits = (cache.hits - cache_before[0]) if cache else 0
+    run_lookups = run_hits + ((cache.misses - cache_before[1]) if cache else 0)
     retries_after = getattr(llm, "retries", None)
     fast_failures_after = getattr(llm, "fast_failures", None)
 
@@ -253,6 +273,11 @@ def run_eval(
         per_action={k: str(v) for k, v in confusion.per_action().items()},
         action_mistakes={f"{e} -> {g}": n for (e, g), n in confusion.mistakes().items()},
         fallbacks=sum(1 for r in results if r.path == ProcessingPath.FALLBACK.value),
+        cache_hits=run_hits,
+        cache_hit_rate=run_hits / run_lookups if run_lookups else 0.0,
+        cache_guard_rejections=(cache.guard_rejections - cache_before[2]) if cache else 0,
+        cache_errors=(cache.errors - cache_before[3]) if cache else 0,
+        cache_embedding_cost_usd=(cache.embedding_cost_usd - cache_before[4]) if cache else 0.0,
         cost_ceiling_hits=sum(1 for r in results if r.path == ProcessingPath.COST_CEILING.value),
         retries=(
             retries_after - retries_before

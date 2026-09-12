@@ -12,18 +12,23 @@ are meant to be committed.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from ticket_agent.cache.semantic import SemanticCache  # noqa: E402
 from ticket_agent.config import get_settings  # noqa: E402
 from ticket_agent.evaluation.golden import load_golden_set  # noqa: E402
 from ticket_agent.evaluation.runner import EvalReport, premium_tier_share, run_eval  # noqa: E402
 from ticket_agent.llm.client import OpenAIStructuredLLM  # noqa: E402
+from ticket_agent.pipeline.extraction import SYSTEM_PROMPT  # noqa: E402
 from ticket_agent.resilience.resilient_llm import ResilientLLM  # noqa: E402
+from ticket_agent.retrieval.embeddings import OpenAIEmbedder  # noqa: E402
 from ticket_agent.traceability.store import TraceStore  # noqa: E402
 
 RESULTS_DIR = ROOT / "eval_results"
@@ -54,6 +59,10 @@ def print_report(r: EvalReport) -> None:
     print(f"total cost           ${r.total_cost_usd:.6f}")
     print(f"mean cost per ticket ${r.mean_cost_usd:.6f}")
     print(f"prompt cache hits    {r.cache_hit_ratio:.0%} of input tokens")
+    print(
+        f"semantic cache       {r.cache_hits} hits ({r.cache_hit_rate:.0%}), "
+        f"{r.cache_guard_rejections} blocked by the guard, {r.cache_errors} errors"
+    )
     print(f"mean model latency   {r.mean_latency_ms:.0f} ms")
     print(f"decisions recorded   {r.decisions_recorded}")
     print(f"unlogged decisions   {r.unlogged_decisions}")
@@ -71,6 +80,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["optimized", "baseline", "both"], default="both")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help="process the set this many times, to measure the cache on repeat traffic",
+    )
+    parser.add_argument("--no-cache", action="store_true", help="disable the semantic cache")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -81,28 +97,52 @@ def main() -> int:
     store = TraceStore()
     store.create_schema()
 
+    cache = None
+    if not args.no_cache:
+        import redis
+
+        # The namespace ties cached readings to the model and the prompt that
+        # produced them. Change either and the old entries stop being valid
+        # answers, so they must stop being visible rather than be trusted.
+        slug = re.sub(r"[^a-z0-9]", "", settings.model_cheap.lower())
+        prompt_hash = hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:8]
+        cache = SemanticCache(
+            redis.Redis.from_url(settings.redis_url),
+            OpenAIEmbedder(),
+            namespace=f"{slug}{prompt_hash}",
+        )
+        if not cache.ensure_index():
+            print("semantic cache unavailable (needs Redis Stack), continuing without it")
+            cache = None
+
     modes = ["optimized", "baseline"] if args.mode == "both" else [args.mode]
     RESULTS_DIR.mkdir(exist_ok=True)
     reports: list[EvalReport] = []
 
-    for mode in modes:
-        report = run_eval(
-            golden,
-            llm,
-            mode=mode,
-            store=store,
-            model_cheap=settings.model_cheap,
-            model_premium=settings.model_premium,
-            limit=args.limit,
-        )
-        path = RESULTS_DIR / f"{report.run_id}.json"
-        path.write_text(json.dumps(report.to_dict(), indent=2, default=str), encoding="utf-8")
-        print_report(report)
-        print(f"\nreport written to {path.relative_to(ROOT)}")
-        reports.append(report)
+    for attempt in range(1, args.repeat + 1):
+        for mode in modes:
+            report = run_eval(
+                golden,
+                llm,
+                mode=mode,
+                store=store,
+                model_cheap=settings.model_cheap,
+                model_premium=settings.model_premium,
+                cache=cache,
+                limit=args.limit,
+            )
+            path = RESULTS_DIR / f"{report.run_id}.json"
+            path.write_text(json.dumps(report.to_dict(), indent=2, default=str), encoding="utf-8")
+            if args.repeat > 1:
+                print(f"\n### pass {attempt} of {args.repeat}")
+            print_report(report)
+            print(f"\nreport written to {path.relative_to(ROOT)}")
+            reports.append(report)
 
-    if len(reports) == 2:
-        opt, base = reports
+    # The last run of each mode, so a repeat run compares warm against warm.
+    latest = {r.mode: r for r in reports}
+    if len(latest) == 2:
+        opt, base = latest["optimized"], latest["baseline"]
         if base.total_cost_usd > 0:
             saving = 1 - opt.total_cost_usd / base.total_cost_usd
             print("\n" + "=" * 72)

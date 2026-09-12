@@ -30,6 +30,7 @@ from enum import StrEnum
 
 from pydantic import ValidationError
 
+from ticket_agent.cache.semantic import SemanticCache
 from ticket_agent.config import get_settings
 from ticket_agent.decision.context import DecisionContext
 from ticket_agent.decision.engine import decide
@@ -82,6 +83,7 @@ def process_ticket(
     router: ModelRouter | None = None,
     cost_ceiling_usd: float | None = None,
     force_baseline: bool = False,
+    cache: SemanticCache | None = None,
     store_retry: RetryPolicy = STORE_RETRY,
     sleep: Callable[[float], None] = time.sleep,
 ) -> ProcessResult:
@@ -96,7 +98,9 @@ def process_ticket(
     extraction: ExtractionOutcome | None = None
 
     try:
-        extraction = extract(raw, llm, router, force_baseline=force_baseline, budget=budget)
+        extraction = extract(
+            raw, llm, router, force_baseline=force_baseline, budget=budget, cache=cache
+        )
     except CostCeilingExceeded as exc:
         path, failure = ProcessingPath.COST_CEILING, str(exc)
     except (LLMCallError, ValidationError) as exc:

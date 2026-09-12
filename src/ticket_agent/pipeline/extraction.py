@@ -18,6 +18,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from ticket_agent.cache.semantic import SemanticCache
 from ticket_agent.domain.enums import IssueCategory, Language, ModelTier, Urgency
 from ticket_agent.domain.ticket import (
     ExtractedTicket,
@@ -181,6 +182,8 @@ class ExtractionOutcome(BaseModel):
     #: Premium confirmation was attempted and failed, so the cheap-tier result
     #: was kept instead of being discarded.
     escalation_failed: bool = False
+    #: Answered from the semantic cache, with no model call at all.
+    from_cache: bool = False
     input_tokens: int
     output_tokens: int
     cached_input_tokens: int
@@ -277,6 +280,7 @@ def extract(
     *,
     force_baseline: bool = False,
     budget: CostBudget | None = None,
+    cache: SemanticCache | None = None,
 ) -> ExtractionOutcome:
     """Extract the 12 fields, escalating tiers only when warranted.
 
@@ -314,6 +318,32 @@ def extract(
             latency_ms=result.latency_ms,
             attempts=1,
         )
+
+    # Checked before any model call, and never in baseline mode: the baseline
+    # exists to price an unoptimised pipeline, so caching would flatter it.
+    if cache is not None:
+        hit = cache.get(ticket.body)
+        if hit is not None:
+            cached = cache.parse_hit(hit, TicketExtraction)
+            if cached is not None:
+                return ExtractionOutcome(
+                    extracted=to_extracted_ticket(cached, ticket),
+                    ambiguous=cached.ambiguous,
+                    model_tier=ModelTier.CACHED,
+                    model_name=f"cache:{hit.key}",
+                    routing_reason=(
+                        f"reused an earlier reading at {hit.similarity:.3f} similarity, "
+                        f"no model call made"
+                    ),
+                    escalated=False,
+                    from_cache=True,
+                    input_tokens=0,
+                    output_tokens=0,
+                    cached_input_tokens=0,
+                    cost_usd=0.0,
+                    latency_ms=0.0,
+                    attempts=0,
+                )
 
     spent: list[LLMResult] = []
     route = router.initial()
@@ -357,6 +387,11 @@ def extract(
 
     if result is None:  # pragma: no cover - a failed cheap call always escalates
         raise LLMCallError("extraction produced no result and no escalation ran")
+
+    if cache is not None:
+        # Storing is best effort. A cache that cannot write must not stop a
+        # ticket that has already been read successfully.
+        cache.put(ticket.body, result.parsed)
 
     return ExtractionOutcome(
         extracted=to_extracted_ticket(result.parsed, ticket),

@@ -58,5 +58,20 @@
     {"a": "Forgot my Windows password", "b": "Mein Konto ist nach drei Fehlversuchen gesperrt", "same_issue": false, "note": "Hard negative: both password-account, but a reset and a lockout are different fixes."},
     {"a": "Wi-Fi in meeting room Berlin keeps dropping", "b": "Guest Wi-Fi portal will not load in reception", "same_issue": false},
     {"a": "Excel formulas do not recalculate", "b": "Excel freezes when opening large files", "same_issue": false, "note": "Hard negative: same application, different fault."}
+  ],
+  "cache_pairs": [
+    {"a": "I forgot my password", "b": "I have forgotten my password", "same_ticket": true},
+    {"a": "Please reset my password", "b": "Can you please reset my password", "same_ticket": true},
+    {"a": "Passwort vergessen", "b": "Ich habe mein Passwort vergessen", "same_ticket": true},
+    {"a": "My VPN is not working", "b": "VPN is not working for me", "same_ticket": true},
+    {"a": "Der Drucker druckt nicht", "b": "Drucker druckt nicht mehr", "same_ticket": true},
+    {"a": "I cannot log in to the intranet", "b": "I am unable to log in to the intranet", "same_ticket": true},
+    {"a": "I forgot my Windows password", "b": "I forgot my SAP password", "same_ticket": false, "why": "A cache hit here would attach the wrong system to the ticket."},
+    {"a": "Please reset my password", "b": "Please unlock my account", "same_ticket": false, "why": "Reset and unlock are different fixes and different templates."},
+    {"a": "My VPN is not working", "b": "My Wi-Fi is not working", "same_ticket": false, "why": "Different system, nearly identical phrasing."},
+    {"a": "Passwort vergessen", "b": "Mein Passwort ist abgelaufen", "same_ticket": false, "why": "Forgotten and expired need different replies."},
+    {"a": "The printer on floor 2 is jammed", "b": "The printer on floor 3 is jammed", "same_ticket": false, "why": "Hardest case: one word apart, different device, and a cache hit would send someone to the wrong floor."},
+    {"a": "I need access to the finance shared drive", "b": "I need access to the HR shared drive", "same_ticket": false, "why": "Different resource, identical shape."},
+    {"a": "My laptop will not start", "b": "My laptop will not connect to Wi-Fi", "same_ticket": false, "why": "Same device, different fault."}
   ]
 }
