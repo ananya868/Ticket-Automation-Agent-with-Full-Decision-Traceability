@@ -17,7 +17,10 @@ recording its decision is caught and turned into an explicit, recorded path:
 * trace store down: raise, because a decision that cannot be logged is not
   allowed to happen
 
-Each of those paths is exercised by the fault-injection suite.
+The work itself lives in the four-node graph in `ticket_agent.graph.pipeline`.
+This function assembles the dependencies, runs the graph, and presents the
+result. Keeping one implementation matters: the fault-injection suite calls
+this, so it exercises the graph rather than a parallel copy that could drift.
 """
 
 from __future__ import annotations
@@ -28,28 +31,26 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import ValidationError
-
+from ticket_agent.actions.executors import ActionExecutor, ActionResult
 from ticket_agent.cache.semantic import SemanticCache
-from ticket_agent.config import get_settings
-from ticket_agent.decision.context import DecisionContext
-from ticket_agent.decision.engine import decide
 from ticket_agent.domain.decision import DecisionOutcome
 from ticket_agent.domain.ticket import ExtractedTicket, RawTicket
-from ticket_agent.llm.client import LLMCallError, StructuredLLM
+from ticket_agent.graph.pipeline import STORE_RETRY, ContextBuilder, Deps, run_graph
+from ticket_agent.llm.client import StructuredLLM
 from ticket_agent.llm.router import ModelRouter
-from ticket_agent.pipeline.extraction import ExtractionOutcome, extract
-from ticket_agent.pipeline.fallback import fallback_decision, fallback_extraction
-from ticket_agent.resilience.budget import CostBudget, CostCeilingExceeded
-from ticket_agent.resilience.retry import RetryPolicy, retry_call
-from ticket_agent.traceability.store import TraceStore, UnloggedDecisionError
+from ticket_agent.observability.langfuse import Tracer
+from ticket_agent.pipeline.extraction import ExtractionOutcome
+from ticket_agent.resilience.retry import RetryPolicy
+from ticket_agent.traceability.executions import ExecutionStore
+from ticket_agent.traceability.store import TraceStore
 
-#: Short and bounded. A trace write that cannot succeed within a few seconds
-#: is an outage, and the right response is to stop, not to keep a ticket
-#: hanging.
-STORE_RETRY = RetryPolicy(max_attempts=3, base_delay=0.2, max_delay=2.0, max_total_delay=5.0)
-
-ContextBuilder = Callable[[ExtractedTicket], DecisionContext]
+__all__ = [
+    "STORE_RETRY",
+    "ContextBuilder",
+    "ProcessResult",
+    "ProcessingPath",
+    "process_ticket",
+]
 
 
 class ProcessingPath(StrEnum):
@@ -71,6 +72,11 @@ class ProcessResult:
     trace_id: str
     extraction: ExtractionOutcome | None
     failure: str | None
+    #: Present only when an action executor was supplied. The evaluation runs
+    #: without one: they measure decisions, and firing side effects for 60
+    #: synthetic tickets would be noise.
+    action_result: ActionResult | None = None
+    execution_id: str | None = None
 
 
 def process_ticket(
@@ -84,90 +90,36 @@ def process_ticket(
     cost_ceiling_usd: float | None = None,
     force_baseline: bool = False,
     cache: SemanticCache | None = None,
+    executor: ActionExecutor | None = None,
+    executions: ExecutionStore | None = None,
+    tracer: Tracer | None = None,
     store_retry: RetryPolicy = STORE_RETRY,
     sleep: Callable[[float], None] = time.sleep,
 ) -> ProcessResult:
-    ceiling = (
-        cost_ceiling_usd
-        if cost_ceiling_usd is not None
-        else get_settings().per_ticket_cost_ceiling_usd
-    )
-    budget = CostBudget(ceiling)
-    path = ProcessingPath.NORMAL
-    failure: str | None = None
-    extraction: ExtractionOutcome | None = None
-
-    try:
-        extraction = extract(
-            raw, llm, router, force_baseline=force_baseline, budget=budget, cache=cache
-        )
-    except CostCeilingExceeded as exc:
-        path, failure = ProcessingPath.COST_CEILING, str(exc)
-    except (LLMCallError, ValidationError) as exc:
-        path, failure = ProcessingPath.FALLBACK, f"extraction failed: {exc}"
-    except Exception as exc:
-        # Last line of defence. An unforeseen error still ends in a recorded,
-        # human-routed decision naming the error, never in a lost ticket.
-        path = ProcessingPath.FALLBACK
-        failure = f"unexpected extraction error: {type(exc).__name__}: {exc}"
-
-    if extraction is None:
-        extracted = fallback_extraction(raw)
-        outcome = fallback_decision(
-            raw.ticket_id,
-            reason=failure or "extraction produced no result",
-            cost_ceiling_hit=path is ProcessingPath.COST_CEILING,
-            cost_usd=budget.spent_usd,
-        )
-    else:
-        extracted = extraction.extracted
-        try:
-            ctx = (
-                build_context(extracted)
-                if build_context is not None
-                else DecisionContext(ticket_id=raw.ticket_id, extracted=extracted, now=now)
-            )
-        except Exception as exc:
-            # Retrieval being down degrades the decision, it does not stop it.
-            path = ProcessingPath.DEGRADED
-            failure = f"retrieval failed: {type(exc).__name__}: {exc}"
-            ctx = DecisionContext(
-                ticket_id=raw.ticket_id, extracted=extracted, now=now, degraded=True
-            )
-
-        try:
-            outcome = decide(ctx)
-        except Exception as exc:
-            path = ProcessingPath.FALLBACK
-            failure = f"decision failed: {type(exc).__name__}: {exc}"
-            outcome = fallback_decision(raw.ticket_id, reason=failure, cost_usd=budget.spent_usd)
-        else:
-            outcome = outcome.model_copy(
-                update={
-                    "model_tier": extraction.model_tier,
-                    "model_name": extraction.model_name,
-                    "input_tokens": extraction.input_tokens,
-                    "output_tokens": extraction.output_tokens,
-                    "cost_usd": extraction.cost_usd,
-                    "latency_ms": extraction.latency_ms,
-                }
-            )
-
-    # If this raises UnloggedDecisionError after its retries, it propagates on
-    # purpose: the caller must not act on a decision that has no record.
-    trace_id = retry_call(
-        lambda: store.record(outcome, extracted),
-        policy=store_retry,
-        is_retryable=lambda e: isinstance(e, UnloggedDecisionError),
+    deps = Deps(
+        llm=llm,
+        store=store,
+        now=now,
+        build_context=build_context,
+        router=router,
+        cost_ceiling_usd=cost_ceiling_usd,
+        force_baseline=force_baseline,
+        cache=cache,
+        executor=executor,
+        executions=executions,
+        tracer=tracer,
+        store_retry=store_retry,
         sleep=sleep,
     )
-
+    state = run_graph(raw, deps)
     return ProcessResult(
         ticket_id=raw.ticket_id,
-        path=path,
-        outcome=outcome,
-        extracted=extracted,
-        trace_id=trace_id,
-        extraction=extraction,
-        failure=failure,
+        path=ProcessingPath(state["path"]),
+        outcome=state["outcome"],
+        extracted=state["extracted"],
+        trace_id=state["trace_id"],
+        extraction=state.get("extraction"),
+        failure=state.get("failure"),
+        action_result=state.get("action_result"),
+        execution_id=state.get("execution_id"),
     )

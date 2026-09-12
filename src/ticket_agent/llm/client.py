@@ -24,6 +24,12 @@ from ticket_agent.llm.pricing import estimate_cost
 
 T = TypeVar("T", bound=BaseModel)
 
+#: A 429 that will never clear. An exhausted balance is reported with the
+#: same status code as a rate limit, but waiting cannot fix it, so retrying
+#: burns the whole backoff budget per ticket for nothing. Found in a live
+#: run: three tickets each spent ~30s retrying an empty account.
+_TERMINAL_429 = ("insufficient_quota", "credit_balance_exhausted", "no credits remaining")
+
 #: OpenAI puts the wait in the message text, e.g. "Please try again in 1.846s".
 _RETRY_IN = re.compile(r"try again in ([\d.]+)\s*(ms|s)\b", re.IGNORECASE)
 
@@ -69,6 +75,10 @@ def classify_failure(exc: BaseException) -> tuple[bool, float | None]:
     retryable = isinstance(exc, transient) or (
         isinstance(exc, openai.APIStatusError) and getattr(exc, "status_code", 0) >= 500
     )
+    if retryable and any(marker in str(exc).lower() for marker in _TERMINAL_429):
+        # Out of credit, not out of capacity. Fail fast so the ticket reaches a
+        # human now instead of after a full retry budget per tier.
+        return False, None
     return retryable, _retry_after_seconds(exc)
 
 

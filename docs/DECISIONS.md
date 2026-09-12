@@ -165,3 +165,40 @@ ordinary model call.
 **Would change if** the miss rate proves expensive in real traffic, in which
 case the honest fix is a better discriminator (entity extraction over the
 ticket text) rather than a lower threshold.
+
+## D9. Classification rides along with extraction, not a node of its own
+
+**Date:** 2026-09-12
+
+The graph has four nodes: intake, extract, decide, act. The scope calls the
+first "intake/classification", but no separate classification call is made.
+The extraction call returns the category along with the other 11 fields.
+
+**Why.** A second model call per ticket would roughly double the cost of the
+cheapest path in the pipeline, to fill in a box on an architecture diagram.
+The category is a field the same call already produces reliably (91.7% on the
+golden set). The intake node is real work, just not model work: it accepts
+the ticket, validates it is processable, and opens the per-ticket cost
+budget.
+
+**Would change if** classification accuracy needed a different model from
+extraction, or if a cheap classifier could route most tickets away from the
+expensive call entirely, which is the case where two calls beat one.
+
+## D10. What was decided and what was done are stored separately
+
+**Date:** 2026-09-12
+
+`decision_traces` holds judgements. `action_executions` holds side effects,
+each pointing at the decision it came from.
+
+**Why.** They have different truth conditions. A decision is true when it is
+made, and stays true; it must be append-only to be evidence. An action either
+happened or did not, and can fail long after a perfectly good decision. One
+table would force either mutating an audit record when a send fails, or
+losing the fact that a ticket was decided but never acted on, which is
+precisely the state someone chasing a complaint needs to find.
+
+The action node is skipped entirely when no executor is configured, which is
+how evaluation runs: they measure decisions, and firing side effects for 60
+synthetic tickets would be noise.

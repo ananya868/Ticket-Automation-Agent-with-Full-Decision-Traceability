@@ -73,6 +73,20 @@ class TestClassification:
     def test_bad_request_is_not_retried(self):
         assert classify_failure(status_error(openai.BadRequestError, 400))[0] is False
 
+    def test_an_exhausted_balance_is_not_retried(self):
+        """A 429 that can never clear. Waiting cannot add credit."""
+        exc = status_error(
+            openai.RateLimitError,
+            429,
+            "Error code: 429 - You have no credits remaining. Add credits to continue "
+            "using the API. type: insufficient_quota",
+        )
+        assert classify_failure(exc) == (False, None)
+
+    def test_a_capacity_rate_limit_is_still_retried(self):
+        """The distinction matters: one clears on its own, the other does not."""
+        assert classify_failure(status_error(openai.RateLimitError, 429, REAL_429_MESSAGE))[0]
+
     def test_unrelated_exceptions_are_not_retried(self):
         assert classify_failure(ValueError("nope")) == (False, None)
 

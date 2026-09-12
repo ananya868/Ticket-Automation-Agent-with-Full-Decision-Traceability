@@ -26,6 +26,7 @@ from ticket_agent.config import get_settings  # noqa: E402
 from ticket_agent.evaluation.golden import load_golden_set  # noqa: E402
 from ticket_agent.evaluation.runner import EvalReport, premium_tier_share, run_eval  # noqa: E402
 from ticket_agent.llm.client import OpenAIStructuredLLM  # noqa: E402
+from ticket_agent.observability.langfuse import Tracer  # noqa: E402
 from ticket_agent.pipeline.extraction import SYSTEM_PROMPT  # noqa: E402
 from ticket_agent.resilience.resilient_llm import ResilientLLM  # noqa: E402
 from ticket_agent.retrieval.embeddings import OpenAIEmbedder  # noqa: E402
@@ -96,6 +97,10 @@ def main() -> int:
     llm = ResilientLLM(OpenAIStructuredLLM())
     store = TraceStore()
     store.create_schema()
+    # Tracing is switched on here, at the entry point, rather than by a
+    # library reading keys out of a .env file during a unit test.
+    tracer = Tracer.from_settings()
+    print(f"langfuse tracing  {'on' if tracer.enabled else 'off'}")
 
     cache = None
     if not args.no_cache:
@@ -129,6 +134,7 @@ def main() -> int:
                 model_cheap=settings.model_cheap,
                 model_premium=settings.model_premium,
                 cache=cache,
+                tracer=tracer,
                 limit=args.limit,
             )
             path = RESULTS_DIR / f"{report.run_id}.json"
@@ -138,6 +144,8 @@ def main() -> int:
             print_report(report)
             print(f"\nreport written to {path.relative_to(ROOT)}")
             reports.append(report)
+
+    tracer.flush()
 
     # The last run of each mode, so a repeat run compares warm against warm.
     latest = {r.mode: r for r in reports}
