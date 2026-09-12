@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import UTC, datetime
 
@@ -19,6 +20,20 @@ from ticket_agent.domain.enums import (
 )
 from ticket_agent.domain.ticket import ExtractedTicket, normalize_requester_id
 from ticket_agent.traceability.store import TraceStore
+
+
+def require_service(name: str, exc: Exception) -> None:
+    """Skip locally, fail in CI.
+
+    On a laptop with Docker stopped, skipping keeps the unit tests useful. In
+    CI a missing service means the integration suite silently did not run and
+    the build still goes green, which defeats the point of having it.
+    """
+    message = f"{name} not reachable ({type(exc).__name__}: {exc})"
+    if os.environ.get("CI"):
+        pytest.fail(f"{message}. CI must run the integration tests, not skip them.")
+    pytest.skip(f"{message}. Start it with: docker compose --profile core up -d")
+
 
 #: Seconds to wait for Postgres before giving up. Without it the driver blocks
 #: for about two minutes per connection attempt on a dead host, which turned a
@@ -49,10 +64,7 @@ def trace_db_url() -> str:
         with probe.connect():
             pass
     except Exception as exc:
-        pytest.skip(
-            f"traceability Postgres not reachable ({type(exc).__name__}). "
-            f"Start it with: docker compose --profile core --profile langfuse up -d"
-        )
+        require_service("traceability Postgres", exc)
     finally:
         probe.dispose()
     return url

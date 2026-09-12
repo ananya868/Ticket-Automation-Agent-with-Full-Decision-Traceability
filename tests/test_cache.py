@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from tests.conftest import require_service
 from tests.faults import Reply, ScriptedLLM
 from tests.test_retrieval import DIM, FakeEmbedder
 from ticket_agent.cache.semantic import (
@@ -133,10 +134,13 @@ def redis_client():
     try:
         client.ping()
     except Exception as exc:  # pragma: no cover
-        pytest.skip(f"Redis not reachable: {exc}")
+        require_service("Redis", exc)
     modules = {m.get("name", "").lower() for m in client.module_list()}
     if "search" not in modules:
-        pytest.skip("Redis has no search module, semantic cache needs Redis Stack")
+        require_service(
+            "RediSearch (the semantic cache needs Redis Stack, not plain Redis)",
+            RuntimeError(f"modules present: {sorted(modules)}"),
+        )
     return client
 
 

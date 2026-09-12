@@ -1,0 +1,118 @@
+name: CI
+
+# Runs the same checks used during development, against the same services.
+# Tests marked `live` are excluded by pyproject's addopts: they call the real
+# OpenAI API, cost money, and would make every push depend on a secret.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      # The same images as docker-compose.yml. Ports are the container
+      # defaults here, not the shifted host ports used locally, because a
+      # GitHub runner has no Windows Redis or second Postgres to avoid.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: localdev
+          POSTGRES_DB: traceability
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      qdrant:
+        image: qdrant/qdrant:v1.12.4
+        ports:
+          - 6333:6333
+
+      redis:
+        # Redis Stack, not plain Redis: the semantic cache needs RediSearch.
+        image: redis/redis-stack-server:7.4.0-v3
+        ports:
+          - 6379:6379
+
+    env:
+      TRACE_DB_URL: postgresql+psycopg://postgres:localdev@localhost:5432/traceability
+      QDRANT_URL: http://localhost:6333
+      REDIS_URL: redis://localhost:6379/0
+      MODEL_CHEAP: gpt-4o-mini
+      MODEL_PREMIUM: gpt-4o
+      EMBEDDING_MODEL: text-embedding-3-small
+      EMBEDDING_DIM: "1536"
+      # No OPENAI_API_KEY on purpose. Anything needing it must skip, and a
+      # test that quietly passes without it would be lying.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Wait for services
+        # Qdrant and Redis Stack ship no health command, so they are polled
+        # here. Failing loudly now is far easier to read than a suite that
+        # skips its integration tests and reports green.
+        run: |
+          python - <<'PY'
+          import time, urllib.request, redis, psycopg
+          def wait(name, check, attempts=60):
+              for attempt in range(attempts):
+                  try:
+                      check()
+                      print(f"{name} ready after {attempt}s")
+                      return
+                  except Exception as exc:
+                      last = exc
+                      time.sleep(1)
+              raise SystemExit(f"{name} never became ready: {last}")
+
+          wait("postgres", lambda: psycopg.connect(
+              "host=localhost port=5432 user=postgres password=localdev dbname=traceability",
+              connect_timeout=2).close())
+          wait("qdrant", lambda: urllib.request.urlopen("http://localhost:6333/readyz", timeout=2))
+          client = redis.Redis.from_url("redis://localhost:6379/0")
+          wait("redis", lambda: client.ping())
+          modules = {m.get("name", b"").lower() for m in client.module_list()}
+          modules = {m.decode() if isinstance(m, bytes) else m for m in modules}
+          assert "search" in modules, f"RediSearch missing, semantic cache tests would skip: {modules}"
+          print("redis modules:", sorted(modules))
+          PY
+
+      - name: Lint
+        run: ruff check src tests scripts
+
+      - name: Check formatting
+        run: ruff format --check src tests scripts
+
+      - name: Tests
+        # CI=true (set by GitHub) turns a missing service into a failure rather
+        # than a skip. A skipped integration suite still exits 0, so without
+        # that a broken service would report a green build, which is exactly
+        # the failure this workflow exists to catch.
+        # --durations surfaces any test that starts waiting on something.
+        run: pytest -q --durations=10 -rs

@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from tests.conftest import require_service
 from ticket_agent.decision.policy import DEFAULT_POLICY
 from ticket_agent.domain.enums import IssueCategory
 from ticket_agent.retrieval.embeddings import EmbeddingResult
@@ -69,7 +70,7 @@ def store():
         client = QdrantClient(url=settings.qdrant_url, timeout=5)
         client.get_collections()
     except Exception as exc:  # pragma: no cover
-        pytest.skip(f"Qdrant not reachable: {exc}")
+        require_service("Qdrant", exc)
 
     qdrant = QdrantStore(client, prefix=f"test_{uuid.uuid4().hex[:8]}_", dimensions=DIM)
     qdrant.ensure_collections()
