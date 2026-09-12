@@ -49,6 +49,14 @@ MODEL_PRICING: dict[str, ModelPrice] = {
     "gpt-4o": ModelPrice(input_per_1m=2.50, output_per_1m=10.00, cached_input_per_1m=1.25),
     "gpt-4o-mini": ModelPrice(input_per_1m=0.15, output_per_1m=0.60, cached_input_per_1m=0.075),
     "text-embedding-3-small": ModelPrice(input_per_1m=0.02, output_per_1m=0.0),
+    # Local Ollama models, used for the demo. Priced explicitly at zero rather
+    # than let through unpriced: an unknown model still raises, so a typo in a
+    # model name cannot quietly become free. Zero here means no per-token API
+    # charge, not no cost. Local inference still costs hardware and time, and
+    # no cost figure quoted from this project comes from a local run.
+    "llama3.1:8b": ModelPrice(input_per_1m=0.0, output_per_1m=0.0),
+    "qwen2.5:7b": ModelPrice(input_per_1m=0.0, output_per_1m=0.0),
+    "mistral:7b": ModelPrice(input_per_1m=0.0, output_per_1m=0.0),
 }
 
 

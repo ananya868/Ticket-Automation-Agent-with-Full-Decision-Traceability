@@ -20,10 +20,13 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 # Live tests spend real money, so they are opt-in: run them with
 #   pytest -m live
-addopts = "-m 'not live'"
+# Local-model tests need Ollama and model weights, which CI has neither of:
+#   pytest -m ollama
+addopts = "-m 'not live and not ollama'"
 markers = [
     "integration: needs the docker compose stack running",
     "live: calls the real OpenAI API and costs money",
+    "ollama: runs a real local model through Ollama, needs the model pulled",
 ]
 
 [tool.ruff]
