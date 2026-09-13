@@ -188,8 +188,7 @@ def test_a_german_ticket_runs_through_the_graph_on_the_local_model(store):
     raw = RawTicket(
         ticket_id=f"OL-{uuid.uuid4().hex[:6]}",
         body=(
-            "SAP ist komplett ausgefallen, Fehlermeldung SAP-ERR-1042. "
-            "Die Buchhaltung steht still."
+            "SAP ist komplett ausgefallen, Fehlermeldung SAP-ERR-1042. Die Buchhaltung steht still."
         ),
         requester_identity="sophie.becker@corp.de",
         source_channel=SourceChannel.EMAIL,

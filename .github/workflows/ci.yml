@@ -105,10 +105,10 @@ jobs:
           PY
 
       - name: Lint
-        run: ruff check src tests scripts
+        run: ruff check src tests scripts dashboard
 
       - name: Check formatting
-        run: ruff format --check src tests scripts
+        run: ruff format --check src tests scripts dashboard
 
       - name: Tests
         # CI=true (set by GitHub) turns a missing service into a failure rather

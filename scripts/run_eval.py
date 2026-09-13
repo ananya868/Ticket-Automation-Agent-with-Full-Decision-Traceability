@@ -26,6 +26,8 @@ from ticket_agent.config import get_settings  # noqa: E402
 from ticket_agent.evaluation.golden import load_golden_set  # noqa: E402
 from ticket_agent.evaluation.runner import EvalReport, premium_tier_share, run_eval  # noqa: E402
 from ticket_agent.llm.client import OpenAIStructuredLLM  # noqa: E402
+from ticket_agent.llm.ollama import DEFAULT_LOCAL_MODEL, OllamaStructuredLLM  # noqa: E402
+from ticket_agent.llm.router import ModelRouter  # noqa: E402
 from ticket_agent.observability.langfuse import Tracer  # noqa: E402
 from ticket_agent.pipeline.extraction import SYSTEM_PROMPT  # noqa: E402
 from ticket_agent.resilience.resilient_llm import ResilientLLM  # noqa: E402
@@ -88,13 +90,41 @@ def main() -> int:
         help="process the set this many times, to measure the cache on repeat traffic",
     )
     parser.add_argument("--no-cache", action="store_true", help="disable the semantic cache")
+    parser.add_argument(
+        "--provider",
+        choices=["openai", "ollama"],
+        default="openai",
+        help="ollama runs a local model: no API credit, no cost figures, own results folder",
+    )
+    parser.add_argument("--local-model", default=DEFAULT_LOCAL_MODEL)
     args = parser.parse_args()
 
     settings = get_settings()
     golden = load_golden_set()
+    router = None
+    results_dir = RESULTS_DIR
+    if args.provider == "ollama":
+        # One local model plays both tiers, so escalation still runs but buys
+        # no extra capability. A baseline run would be the same model against
+        # itself, and the semantic cache needs OpenAI embeddings, so both are
+        # off. Reports go to their own folder so a $0 local run can never be
+        # mistaken for, or compared against, the OpenAI cost figures.
+        settings = settings.model_copy(
+            update={"model_cheap": args.local_model, "model_premium": args.local_model}
+        )
+        router = ModelRouter(settings)
+        args.mode, args.no_cache = "optimized", True
+        results_dir = RESULTS_DIR / "local"
+        base_llm = OllamaStructuredLLM()
+        if args.local_model not in base_llm.available_models():
+            print(f"{args.local_model} is not in Ollama. Run: ollama pull {args.local_model}")
+            return 1
+        print(f"provider          ollama ({args.local_model}), cost figures not meaningful")
+    else:
+        base_llm = OpenAIStructuredLLM()
     # The same protection production tickets get: retries, backoff and a
     # circuit breaker per model, all counted in the report.
-    llm = ResilientLLM(OpenAIStructuredLLM())
+    llm = ResilientLLM(base_llm)
     store = TraceStore()
     store.create_schema()
     # Tracing is switched on here, at the entry point, rather than by a
@@ -121,7 +151,7 @@ def main() -> int:
             cache = None
 
     modes = ["optimized", "baseline"] if args.mode == "both" else [args.mode]
-    RESULTS_DIR.mkdir(exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
     reports: list[EvalReport] = []
 
     for attempt in range(1, args.repeat + 1):
@@ -135,9 +165,10 @@ def main() -> int:
                 model_premium=settings.model_premium,
                 cache=cache,
                 tracer=tracer,
+                router=router,
                 limit=args.limit,
             )
-            path = RESULTS_DIR / f"{report.run_id}.json"
+            path = results_dir / f"{report.run_id}.json"
             path.write_text(json.dumps(report.to_dict(), indent=2, default=str), encoding="utf-8")
             if args.repeat > 1:
                 print(f"\n### pass {attempt} of {args.repeat}")

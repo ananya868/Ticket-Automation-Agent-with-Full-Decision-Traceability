@@ -34,6 +34,7 @@ from ticket_agent.domain.enums import ModelTier
 from ticket_agent.evaluation.golden import EVAL_NOW, GoldenCase, GoldenSet
 from ticket_agent.evaluation.scoring import SCORED_FIELDS, ActionConfusion, Tally, score_extraction
 from ticket_agent.llm.client import StructuredLLM
+from ticket_agent.llm.router import ModelRouter
 from ticket_agent.observability.langfuse import Tracer
 from ticket_agent.pipeline.process import ProcessingPath, process_ticket
 from ticket_agent.traceability.store import TraceStore, UnloggedDecisionError
@@ -130,6 +131,7 @@ def run_eval(
     model_premium: str,
     cache: SemanticCache | None = None,
     tracer: Tracer | None = None,
+    router: ModelRouter | None = None,
     limit: int | None = None,
 ) -> EvalReport:
     started = datetime.now(UTC)
@@ -169,6 +171,7 @@ def run_eval(
                 # pipeline, so caching would flatter it.
                 cache=cache if mode == "optimized" else None,
                 tracer=tracer,
+                router=router,
             )
         except UnloggedDecisionError as exc:
             # The pipeline refused to act without a record. Correct behaviour,
