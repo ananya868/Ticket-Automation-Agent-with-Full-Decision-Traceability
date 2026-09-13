@@ -33,9 +33,7 @@ def app_for(page: str, timeout: float = 60) -> AppTest:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize(
-    "page", ["page_overview", "page_walkthrough", "page_evidence", "page_trends"]
-)
+@pytest.mark.parametrize("page", ["page_overview", "page_walkthrough", "page_trends"])
 def test_every_page_renders_without_an_exception(page, trace_db_url):
     at = app_for(page)
     at.run()

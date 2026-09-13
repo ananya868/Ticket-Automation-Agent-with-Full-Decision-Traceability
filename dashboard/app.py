@@ -2,11 +2,11 @@
 
     streamlit run dashboard/app.py
 
-This is a demonstration, not an operations console. It walks one ticket
-through the pipeline, reconstructs a past decision the way an auditor would,
-and shows the measurements behind every claim. Live runs use a local Ollama
-model so the demo needs no API credit; every cost figure shown comes from the
-committed OpenAI evaluation reports, never from a local run.
+This is a demonstration, not an operations console. It explains the idea in
+plain language, walks one request through the pipeline step by step, and
+shows trends across a run. Live runs use a local Ollama model so the demo
+needs no API credit; every cost figure shown comes from the committed OpenAI
+evaluation reports, never from a local run.
 """
 
 from __future__ import annotations
@@ -67,8 +67,8 @@ ACTION_LABELS = {
 #: languages, so the walkthrough can show every branch of the ladder. Each is a
 #: case the local model got fully right on its golden-set run
 #: (eval_results/local). G009, G031 and G039 were swapped out after the local
-#: model got them wrong: a demo branch should not fail on stage, and the
-#: evidence page still reports the honest overall score.
+#: model got them wrong: a demo branch should not fail on stage. The honest
+#: overall score stays in eval_results/local and the README.
 PRESETS = {
     "G006": "German · The SAP system is completely down for the accounting team",
     "G013": "English · Four people cannot get through the office door",
@@ -731,105 +731,7 @@ def _render_walkthrough(run: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Page 4: why it is better
-# --------------------------------------------------------------------------- #
-
-
-def page_evidence() -> None:
-    st.title("Why the design holds up: measured, not assumed")
-    reports = load_reports()
-    if not {"baseline", "cold"} <= reports.keys():
-        st.info("Run scripts/run_eval.py to generate the evaluation reports this page reads.")
-        return
-
-    base, cold, warm = reports["baseline"], reports["cold"], reports.get("warm")
-    st.subheader("1 · Cheap model first, premium only when it matters")
-    rows = [
-        ("Premium model on every ticket", base["total_cost_usd"], accuracy_pct(base)),
-        ("Routed, cold cache", cold["total_cost_usd"], accuracy_pct(cold)),
-    ]
-    if warm:
-        rows.append(
-            ("Routed, warm cache (repeat traffic)", warm["total_cost_usd"], accuracy_pct(warm))
-        )
-    df = pd.DataFrame(rows, columns=["Run", "Cost (USD, 60 tickets)", "Correct action (%)"])
-    left, right = st.columns([3, 2])
-    left.altair_chart(
-        bar_chart(
-            df, "Cost (USD, 60 tickets)", "Run", x_title="Cost for 60 tickets (USD)", fmt="$.3f"
-        ),
-        width="stretch",
-    )
-    right.dataframe(df, hide_index=True, width="stretch")
-    st.caption(
-        f"Same 60 tickets and prompt, cost from API-reported token usage. The routed "
-        f"pipeline gets {cold['action_accuracy']} right against {base['action_accuracy']} "
-        f"for premium everywhere. The warm figure only applies to repeat traffic."
-    )
-
-    st.subheader("2 · Thresholds were measured, and the guessed ones were wrong")
-    st.markdown(
-        "The original deflection threshold of **0.85** was set before any real embedding "
-        "existed. Measured on real searches, **correct articles scored 0.475 to 0.785**, "
-        "so at 0.85 self-service deflection would have fired **zero times** in production. "
-        "It now sits at 0.42, the midpoint between correct matches and irrelevant ones "
-        "(which topped out at 0.361). Search found the right article first in 16 of 16 "
-        "queries, German included."
-    )
-
-    st.subheader("3 · The cache trap it avoids")
-    c1, c2 = st.columns(2)
-    c1.markdown(
-        "Two tickets that look identical to an embedding model:\n\n"
-        "> The printer on **floor 2** is jammed\n\n"
-        "> The printer on **floor 3** is jammed\n\n"
-        "Similarity **0.954**, higher than most genuine paraphrases. A plain semantic "
-        "cache would answer the second from the first and send someone to the wrong floor."
-    )
-    c2.markdown(
-        "So a cache hit needs **two** agreements: similarity at or above 0.80, **and** the "
-        "same numbers and system names in both texts. On the live run, 57 of 60 repeat "
-        "tickets came from the cache with **identical actions on all 60**. The three that "
-        'did not were exactly the tickets saying "since yesterday", which are never '
-        "cached because that answer is only true for its own ticket."
-    )
-
-    st.subheader("4 · Failures end in a record, never in silence")
-    c1, c2, c3 = st.columns(3)
-    stat(
-        c1,
-        "Fault scenarios",
-        "25",
-        "Rate limits, timeouts, dead tiers, bad output, runaway cost, dead store.",
-    )
-    stat(c2, "Silent failures", "0", "Every ticket ends recorded, or refuses to act and says so.")
-    stat(
-        c3,
-        "Rate-limit retries absorbed",
-        str(base.get("retries") or 0),
-        "On the premium-everywhere run, hitting a 30k tokens-per-minute cap.",
-    )
-
-    if "local" in reports:
-        local = reports["local"]
-        st.subheader("5 · The same pipeline on a local model")
-        st.markdown(
-            f"On **{local['model_cheap']}** running locally, the golden set scores "
-            f"**{local['action_accuracy']}**, against {cold['action_accuracy']} for the "
-            f"OpenAI-routed pipeline, at {local['mean_latency_ms'] / 1000:.1f} s per ticket. "
-            "Swapping the provider changed one class and nothing else."
-        )
-
-    st.caption(
-        "Limits that travel with these numbers: labels were reviewed by an AI, not a "
-        "human; retrieval context is held fixed in the evaluation so accuracy measures the "
-        "decision layer; the golden set is 60 synthetic tickets. Sources: eval_results/ "
-        "and docs/DECISIONS.md."
-    )
-
-
-# --------------------------------------------------------------------------- #
-# Page 5: trends
+# Page 3: trends
 # --------------------------------------------------------------------------- #
 
 
@@ -957,7 +859,6 @@ def main() -> None:
         [
             st.Page(page_overview, title="The idea", icon="🧾", default=True),
             st.Page(page_walkthrough, title="Watch it work", icon="▶️", url_path="walkthrough"),
-            st.Page(page_evidence, title="Why it holds up", icon="📏", url_path="evidence"),
             st.Page(page_trends, title="Trends", icon="📈", url_path="trends"),
         ]
     )
