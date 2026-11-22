@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Ground and surfaces, lightest first. The page is a soft off-white so the
+     white cards on top of it still read as raised surfaces. */
+  --color-ink-950: #ffffff;
+  --color-ink-900: #fcfcff;
+  --color-ink-850: #ffffff;
+  --color-ink-800: #f3f4fa;
+  --color-ink-700: #e5e8f1;
+  --color-ink-600: #d3d8e6;
+
+  --color-page: #f6f7fc;
+
+  /* One near-black, used for headings and for every low-alpha tint and
+     hairline. Keeping tints on a single hue stops the greys drifting apart. */
+  --color-head: #0c0e14;
+  --color-fill: #0c0e14;
+
+  --color-mist-200: #2b3140;
+  --color-mist-300: #4a5263;
+  --color-mist-400: #6b7386;
+
+  /* The accent is a graphite, not a hue. 400 is light enough to lift a 500
+     button on hover and dark enough to read as small text on white, so the
+     one scale serves both. */
+  --color-accent-400: #343a4a;
+  --color-accent-500: #1b1f2a;
+  --color-accent-600: #0c0e14;
+
+  /* Status. Each is the darker end of its ramp, because these sit as text on
+     white rather than glowing on black. Reserved for meaning: a rule firing,
+     an urgency, an outcome. Never decoration. */
+  --color-go-400: #0d9668;
+  --color-go-500: #10b981;
+  --color-warn-400: #b45309;
+  --color-hot-400: #e11d48;
+  --color-hot-500: #f43f5e;
+  --color-slate-400: #475062;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-page);
+    color: var(--color-mist-300);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent-500) 22%, transparent);
+    color: var(--color-head);
+  }
+
+  .scroll-quiet::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-quiet::-webkit-scrollbar-thumb {
+    background: var(--color-ink-600);
+    border-radius: 999px;
+  }
+  .scroll-quiet::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  /* Hairlines. On white a border has to carry the shape that a glow carried
+     on black, so these are paired with a soft shadow rather than used alone. */
+  .edge {
+    border: 1px solid rgb(12 14 20 / 0.08);
+  }
+  .edge-strong {
+    border: 1px solid rgb(12 14 20 / 0.15);
+  }
+
+  /* Frosted white over the colour washes behind it. */
+  .glass {
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.04),
+      0 10px 28px -16px rgb(16 24 40 / 0.18);
+  }
+
+  .grid-faint {
+    background-image:
+      linear-gradient(rgb(12 14 20 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(12 14 20 / 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  /* Not a glow any more: on white, emphasis comes from a crisper edge and a
+     deeper shadow than the surrounding cards have. */
+  .glow-accent {
+    box-shadow:
+      0 0 0 1px rgb(12 14 20 / 0.16),
+      0 10px 24px -10px rgb(12 14 20 / 0.38);
+  }
+  .glow-go {
+    box-shadow:
+      0 0 0 1px rgb(13 150 104 / 0.22),
+      0 10px 24px -10px rgb(13 150 104 / 0.4);
+  }
+
+  .shadow-lift {
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.05),
+      0 24px 56px -28px rgb(16 24 40 / 0.28);
+  }
+
+  /* The soft colour washes. Big, very light, heavily blurred: they tint the
+     page without ever competing with text sitting on top of them. */
+  .wash {
+    filter: blur(90px);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -219,3 +219,13 @@ __marimo__/
 
 # Local virtualenv used for this project
 tp_env/
+
+# Web demo build output and dependencies
+web/node_modules/
+web/dist/
+web/tsconfig.tsbuildinfo
+
+# The Python template's `lib/` rule above (meant for virtualenvs) also matches
+# the web app's own source folder, which would commit a repo that cannot
+# build. Put it back.
+!web/src/lib/

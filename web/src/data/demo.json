@@ -1,0 +1,1083 @@
+{
+  "generatedFrom": "data/golden/golden_v1.json via ticket_agent.decision.engine",
+  "goldenVersion": "1.2.0",
+  "ladder": [
+    {
+      "rank": 1,
+      "factor": "severity_threshold",
+      "action": "priority_escalation"
+    },
+    {
+      "rank": 2,
+      "factor": "recent_pattern_match",
+      "action": "flag_potential_incident"
+    },
+    {
+      "rank": 3,
+      "factor": "category_volume_spike",
+      "action": "flag_potential_incident"
+    },
+    {
+      "rank": 4,
+      "factor": "requester_duplicate",
+      "action": "duplicate_detection"
+    },
+    {
+      "rank": 5,
+      "factor": "missing_required_info",
+      "action": "request_clarification"
+    },
+    {
+      "rank": 6,
+      "factor": "known_templated_issue",
+      "action": "auto_resolve"
+    },
+    {
+      "rank": 7,
+      "factor": "kb_similarity",
+      "action": "self_service_deflection"
+    },
+    {
+      "rank": 8,
+      "factor": "sla_risk",
+      "action": "sla_risk_flagging"
+    }
+  ],
+  "metrics": {
+    "goldenVersion": "1.2.0",
+    "cases": 60,
+    "accuracy": "95.0%",
+    "accuracyBaseline": "98.3%",
+    "accuracyLocal": "91.7%",
+    "byLanguage": {
+      "en": "97.0%",
+      "de": "92.6%"
+    },
+    "costBaseline": 0.2517,
+    "costRouted": 0.0703,
+    "costCached": 0.013,
+    "savingRouted": "72%",
+    "savingCached": "95%",
+    "unloggedDecisions": 0,
+    "decisionsRecorded": 60,
+    "auditLookupMs": 2.48,
+    "faultScenarios": 25,
+    "reports": {
+      "baseline": "eval_results/bas-20260912T094719.json",
+      "routed": "eval_results/opt-20260912T094531.json",
+      "cached": "eval_results/opt-20260912T094935.json",
+      "local": "eval_results/local/opt-20260912T191913.json"
+    }
+  },
+  "tickets": [
+    {
+      "id": "G031",
+      "body": "Please reset my Windows password, I forgot it over the holidays.",
+      "requester": "liam.walsh@corp.com",
+      "channel": "web_form",
+      "ageMinutes": 10,
+      "note": "Whitelisted category, named system, confident template. Auto-resolve.",
+      "extracted": {
+        "category": "password_account",
+        "categoryLabel": "Password or account",
+        "affectedSystem": "windows",
+        "urgency": "normal",
+        "language": "en",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'windows'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": true,
+          "evidence": "Template TPL-PW-RESET matched category password_account at 0.69, at or above the 0.52 threshold.",
+          "confidence": 0.689,
+          "leadsTo": "auto_resolve",
+          "deciding": true
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 10m against a 2.0h target for password_account (8% elapsed, 1.8h remaining). Flag at 75%.",
+          "confidence": 0.08333333333333333,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "auto_resolve",
+        "actionName": "Resolve it",
+        "actionMeaning": "Send the fix and close the ticket.",
+        "confidence": 0.689,
+        "rationale": "Chose auto_resolve because known_templated_issue fired. Template TPL-PW-RESET matched category password_account at 0.69, at or above the 0.52 threshold.",
+        "decidingFactor": "known_templated_issue",
+        "routedTo": "Identity and Access"
+      },
+      "evidence": [
+        {
+          "source": "templated_fixes",
+          "itemId": "TPL-PW-RESET",
+          "score": 0.689,
+          "excerpt": ""
+        }
+      ],
+      "executed": {
+        "detail": "Closed with template TPL-PW-RESET",
+        "target": "resolved",
+        "replyText": "\n\nThis ticket has been resolved automatically. Reply to reopen it if the problem persists.",
+        "replyLanguage": "en",
+        "requiresHuman": false,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    },
+    {
+      "id": "G003",
+      "body": "I'm locked out of my Windows account after the password change and cannot work at all. I need it for the month-end close today.",
+      "requester": "olivia.brown@corp.com",
+      "channel": "web_form",
+      "ageMinutes": 8,
+      "note": "Conflict case. A confident unlock template exists and would auto-resolve, but 'cannot work at all' is blocking and severity outranks auto-resolution.",
+      "extracted": {
+        "category": "password_account",
+        "categoryLabel": "Password or account",
+        "affectedSystem": "windows",
+        "urgency": "blocking",
+        "language": "en",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": true,
+          "evidence": "Urgency is blocking, at or above the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": true
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'windows'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": true,
+          "evidence": "Template TPL-PW-UNLOCK matched category password_account at 0.71, at or above the 0.52 threshold.",
+          "confidence": 0.715,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 8m against a 2.0h target for password_account (7% elapsed, 1.9h remaining). Flag at 75%.",
+          "confidence": 0.06666666666666667,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "priority_escalation",
+        "actionName": "Escalate",
+        "actionMeaning": "Page the on-call team immediately.",
+        "confidence": 1.0,
+        "rationale": "Chose priority_escalation because severity_threshold fired. Urgency is blocking, at or above the blocking escalation threshold. Also triggered but outranked by precedence: known_templated_issue.",
+        "decidingFactor": "severity_threshold",
+        "routedTo": "Identity and Access"
+      },
+      "evidence": [
+        {
+          "source": "templated_fixes",
+          "itemId": "TPL-PW-UNLOCK",
+          "score": 0.715,
+          "excerpt": ""
+        }
+      ],
+      "executed": {
+        "detail": "Paged #it-oncall and routed to Identity and Access. Urgency blocking: Requester is locked out of Windows after a password change and cannot work.",
+        "target": "#it-oncall",
+        "replyText": null,
+        "replyLanguage": null,
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    },
+    {
+      "id": "G013",
+      "body": "The badge reader at the main entrance isn't accepting cards.",
+      "requester": "noah.klein@corp.de",
+      "channel": "web_form",
+      "ageMinutes": 5,
+      "note": "Four distinct people at the same door. Incident.",
+      "extracted": {
+        "category": "hardware_fault",
+        "categoryLabel": "Hardware",
+        "affectedSystem": "badge reader",
+        "urgency": "normal",
+        "language": "en",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": true,
+          "evidence": "4 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 1.0,
+          "leadsTo": "flag_potential_incident",
+          "deciding": true
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'badge reader'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category hardware_fault.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 5m against a 1.0d target for hardware_fault (0% elapsed, 23.9h remaining). Flag at 75%.",
+          "confidence": 0.003472222222222222,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "flag_potential_incident",
+        "actionName": "Flag an incident",
+        "actionMeaning": "Group the reports and alert on-call.",
+        "confidence": 1.0,
+        "rationale": "Chose flag_potential_incident because recent_pattern_match fired. 4 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+        "decidingFactor": "recent_pattern_match",
+        "routedTo": "Workplace Services"
+      },
+      "evidence": [
+        {
+          "source": "similar_recent_tickets",
+          "itemId": "S-1301",
+          "score": 0.733,
+          "excerpt": ""
+        },
+        {
+          "source": "similar_recent_tickets",
+          "itemId": "S-1302",
+          "score": 0.714,
+          "excerpt": ""
+        },
+        {
+          "source": "similar_recent_tickets",
+          "itemId": "S-1303",
+          "score": 0.704,
+          "excerpt": ""
+        }
+      ],
+      "executed": {
+        "detail": "Raised one incident for 4 requesters reporting hardware_fault",
+        "target": "incidents",
+        "replyText": null,
+        "replyLanguage": null,
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": [
+          "S-1301",
+          "S-1302",
+          "S-1303"
+        ]
+      }
+    },
+    {
+      "id": "G019",
+      "body": "Hey, any update on my earlier ticket?",
+      "requester": "jonas.weber@corp.de",
+      "channel": "chat_widget",
+      "ageMinutes": 10,
+      "note": "Conflict case. On its own this names nothing and would ask for clarification, but retrieval links it to the same person's ticket from yesterday, and duplicate outranks clarification.",
+      "extracted": {
+        "category": "other",
+        "categoryLabel": "Other",
+        "affectedSystem": null,
+        "urgency": "normal",
+        "language": "en",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": true,
+          "evidence": "1 prior ticket(s) from the same requester within 7 days above 0.56 similarity: H-1901.",
+          "confidence": 0.62,
+          "leadsTo": "duplicate_detection",
+          "deciding": true
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": true,
+          "evidence": "Neither an affected system nor an error code was extracted, so there is nothing concrete to act on.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category other.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 10m against a 1.0d target for other (1% elapsed, 23.8h remaining). Flag at 75%.",
+          "confidence": 0.006944444444444444,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "duplicate_detection",
+        "actionName": "Link as duplicate",
+        "actionMeaning": "Attach it to the existing thread.",
+        "confidence": 0.62,
+        "rationale": "Chose duplicate_detection because requester_duplicate fired. 1 prior ticket(s) from the same requester within 7 days above 0.56 similarity: H-1901. Also triggered but outranked by precedence: missing_required_info.",
+        "decidingFactor": "requester_duplicate",
+        "routedTo": "Service Desk Triage"
+      },
+      "evidence": [
+        {
+          "source": "requester_history",
+          "itemId": "H-1901",
+          "score": 0.62,
+          "excerpt": ""
+        }
+      ],
+      "executed": {
+        "detail": "Linked to the requester's earlier ticket(s): H-1901",
+        "target": "Service Desk Triage",
+        "replyText": null,
+        "replyLanguage": null,
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": [
+          "H-1901"
+        ]
+      }
+    },
+    {
+      "id": "G025",
+      "body": "Es funktioniert schon wieder nicht. Bitte dringend helfen!",
+      "requester": "lukas.hoffmann@corp.de",
+      "channel": "chat_widget",
+      "ageMinutes": 5,
+      "note": "'Dringend' makes this high urgency, but it names nothing, and high is not blocking, so clarification still wins.",
+      "extracted": {
+        "category": "other",
+        "categoryLabel": "Other",
+        "affectedSystem": null,
+        "urgency": "high",
+        "language": "de",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is high, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": true,
+          "evidence": "Neither an affected system nor an error code was extracted, so there is nothing concrete to act on.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": true
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category other.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 5m against a 1.0d target for other (0% elapsed, 23.9h remaining). Flag at 75%.",
+          "confidence": 0.003472222222222222,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "request_clarification",
+        "actionName": "Ask a question",
+        "actionMeaning": "Request the missing detail.",
+        "confidence": 1.0,
+        "rationale": "Chose request_clarification because missing_required_info fired. Neither an affected system nor an error code was extracted, so there is nothing concrete to act on.",
+        "decidingFactor": "missing_required_info",
+        "routedTo": "Service Desk Triage"
+      },
+      "evidence": [],
+      "executed": {
+        "detail": "Asked the requester for the missing details, ticket held open",
+        "target": "awaiting-requester",
+        "replyText": "Vielen Dank fuer Ihre Meldung. Damit wir schnell helfen koennen: Koennen Sie uns mitteilen, welches System oder welche Anwendung betroffen ist und welche Fehlermeldung angezeigt wird? Das Ticket bleibt so lange offen.",
+        "replyLanguage": "de",
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    },
+    {
+      "id": "G043",
+      "body": "Mein Handy verbindet sich nicht mit dem Firmen-WLAN.",
+      "requester": "mia.schulz@corp.de",
+      "channel": "chat_widget",
+      "ageMinutes": 15,
+      "note": "Standard onboarding question with an article. Deflect.",
+      "extracted": {
+        "category": "network_connectivity",
+        "categoryLabel": "Network",
+        "affectedSystem": "wlan",
+        "urgency": "normal",
+        "language": "de",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'wlan'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category network_connectivity.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": true,
+          "evidence": "Best article KB-515 scored 0.52, at or above the 0.42 deflection threshold (1 candidate(s) considered).",
+          "confidence": 0.521,
+          "leadsTo": "self_service_deflection",
+          "deciding": true
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 15m against a 4.0h target for network_connectivity (6% elapsed, 3.8h remaining). Flag at 75%.",
+          "confidence": 0.0625,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "self_service_deflection",
+        "actionName": "Send an article",
+        "actionMeaning": "Share the guide that answers it.",
+        "confidence": 0.521,
+        "rationale": "Chose self_service_deflection because kb_similarity fired. Best article KB-515 scored 0.52, at or above the 0.42 deflection threshold (1 candidate(s) considered).",
+        "decidingFactor": "kb_similarity",
+        "routedTo": "Network Operations"
+      },
+      "evidence": [
+        {
+          "source": "kb_articles",
+          "itemId": "KB-515",
+          "score": 0.521,
+          "excerpt": "Smartphone mit Firmen-WLAN verbinden"
+        }
+      ],
+      "executed": {
+        "detail": "Sent KB-515 for self-service, ticket held open",
+        "target": "deflected",
+        "replyText": "Das ist eine haeufige Frage. Smartphone mit Firmen-WLAN verbinden: \n\nFalls das nicht hilft, antworten Sie einfach und ein Kollege uebernimmt.",
+        "replyLanguage": "de",
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    },
+    {
+      "id": "G049",
+      "body": "Mein Jira-Passwort funktioniert nach der Änderung nicht.",
+      "requester": "jonas.weber@corp.de",
+      "channel": "web_form",
+      "ageMinutes": 100,
+      "note": "No template retrieved, weak KB match. 100 minutes against the tight 2 hour password target is 83% elapsed.",
+      "extracted": {
+        "category": "password_account",
+        "categoryLabel": "Password or account",
+        "affectedSystem": "jira",
+        "urgency": "normal",
+        "language": "de",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "1 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.3333333333333333,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'jira'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category password_account.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "Best article KB-125 scored 0.35, below the 0.42 deflection threshold (1 candidate(s) considered).",
+          "confidence": 0.348,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": true,
+          "evidence": "Age 1.7h against a 2.0h target for password_account (83% elapsed, 20m remaining). Flag at 75%.",
+          "confidence": 0.8333333333333334,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": true
+        }
+      ],
+      "decision": {
+        "action": "sla_risk_flagging",
+        "actionName": "Flag the deadline",
+        "actionMeaning": "Mark it before the clock runs out.",
+        "confidence": 0.833,
+        "rationale": "Chose sla_risk_flagging because sla_risk fired. Age 1.7h against a 2.0h target for password_account (83% elapsed, 20m remaining). Flag at 75%.",
+        "decidingFactor": "sla_risk",
+        "routedTo": "Identity and Access"
+      },
+      "evidence": [
+        {
+          "source": "kb_articles",
+          "itemId": "KB-125",
+          "score": 0.348,
+          "excerpt": "Jira login problems"
+        }
+      ],
+      "executed": {
+        "detail": "Flagged to Identity and Access as approaching its resolution target",
+        "target": "Identity and Access",
+        "replyText": null,
+        "replyLanguage": null,
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    },
+    {
+      "id": "G055",
+      "body": "Die Verbindung zum Citrix-Portal ist bei mir sehr instabil.",
+      "requester": "lukas.hoffmann@corp.de",
+      "channel": "chat_widget",
+      "ageMinutes": 15,
+      "note": "Near-miss incident. One similar ticket is inside the hour and one is 90 minutes old, so only two distinct requesters fall in the window, one short of three.",
+      "extracted": {
+        "category": "network_connectivity",
+        "categoryLabel": "Network",
+        "affectedSystem": "citrix",
+        "urgency": "normal",
+        "language": "de",
+        "errorCode": null
+      },
+      "factors": [
+        {
+          "rank": 1,
+          "id": "severity_threshold",
+          "question": "Is someone completely blocked from working?",
+          "triggered": false,
+          "evidence": "Urgency is normal, below the blocking escalation threshold.",
+          "confidence": 1.0,
+          "leadsTo": "priority_escalation",
+          "deciding": false
+        },
+        {
+          "rank": 2,
+          "id": "recent_pattern_match",
+          "question": "Are several people reporting the same thing right now?",
+          "triggered": false,
+          "evidence": "2 distinct requester(s) filed a similar ticket within 1.0h, against a threshold of 3.",
+          "confidence": 0.6666666666666666,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 3,
+          "id": "category_volume_spike",
+          "question": "Is this kind of problem spiking above normal?",
+          "triggered": false,
+          "evidence": "No volume statistics were supplied for this category.",
+          "confidence": 0.5,
+          "leadsTo": "flag_potential_incident",
+          "deciding": false
+        },
+        {
+          "rank": 4,
+          "id": "requester_duplicate",
+          "question": "Has this person already reported this recently?",
+          "triggered": false,
+          "evidence": "No prior ticket from this requester within 7 days exceeded 0.56 similarity (0 candidate(s) considered).",
+          "confidence": 0.85,
+          "leadsTo": "duplicate_detection",
+          "deciding": false
+        },
+        {
+          "rank": 5,
+          "id": "missing_required_info",
+          "question": "Is key information missing from the request?",
+          "triggered": false,
+          "evidence": "Ticket names affected system 'citrix'.",
+          "confidence": 1.0,
+          "leadsTo": "request_clarification",
+          "deciding": false
+        },
+        {
+          "rank": 6,
+          "id": "known_templated_issue",
+          "question": "Is there a known, approved fix for exactly this?",
+          "triggered": false,
+          "evidence": "No templated fix matched category network_connectivity.",
+          "confidence": 0.9,
+          "leadsTo": "auto_resolve",
+          "deciding": false
+        },
+        {
+          "rank": 7,
+          "id": "kb_similarity",
+          "question": "Is there a help article that answers it?",
+          "triggered": false,
+          "evidence": "No knowledge-base article matched this ticket.",
+          "confidence": 0.9,
+          "leadsTo": "self_service_deflection",
+          "deciding": false
+        },
+        {
+          "rank": 8,
+          "id": "sla_risk",
+          "question": "Is the promised response time about to run out?",
+          "triggered": false,
+          "evidence": "Age 15m against a 4.0h target for network_connectivity (6% elapsed, 3.8h remaining). Flag at 75%.",
+          "confidence": 0.0625,
+          "leadsTo": "sla_risk_flagging",
+          "deciding": false
+        }
+      ],
+      "decision": {
+        "action": "route_with_context",
+        "actionName": "Route to a team",
+        "actionMeaning": "Hand it over with a summary attached.",
+        "confidence": 0.6,
+        "rationale": "Chose route_with_context because no decision factor fired. Ticket falls through to a human with the extracted summary attached: Requester's connection to the Citrix portal is unstable.",
+        "decidingFactor": null,
+        "routedTo": "Network Operations"
+      },
+      "evidence": [
+        {
+          "source": "similar_recent_tickets",
+          "itemId": "S-5501",
+          "score": 0.685,
+          "excerpt": ""
+        },
+        {
+          "source": "similar_recent_tickets",
+          "itemId": "S-5502",
+          "score": 0.685,
+          "excerpt": ""
+        }
+      ],
+      "executed": {
+        "detail": "Routed to Network Operations with: Requester's connection to the Citrix portal is unstable.",
+        "target": "Network Operations",
+        "replyText": null,
+        "replyLanguage": null,
+        "requiresHuman": true,
+        "executed": true,
+        "linkedTicketIds": []
+      }
+    }
+  ]
+}

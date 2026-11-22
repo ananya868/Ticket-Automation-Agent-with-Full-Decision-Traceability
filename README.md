@@ -107,7 +107,7 @@ The reasoning behind the non-obvious choices is recorded in [`docs/DECISIONS.md`
 | Retrieval | Qdrant |
 | Semantic cache | Redis Stack (RediSearch vector index) |
 | Audit records | PostgreSQL, SQLAlchemy |
-| API and demo | FastAPI, Streamlit, Altair |
+| API and demo | FastAPI; React, Vite, Tailwind CSS, Motion |
 | Observability | Langfuse (self-hosted), separate from the audit trail |
 | Quality | pytest, ruff, GitHub Actions against real Postgres, Qdrant and Redis |
 
@@ -126,7 +126,8 @@ src/ticket_agent/
   actions/        what each action composes and where it goes
   evaluation/     golden set loader, scoring rules, evaluation runner
   api/            FastAPI app
-dashboard/        Streamlit demo
+web/              the demo page (React, Vite, Tailwind, Motion)
+dashboard/        the earlier Streamlit demo, superseded by web/
 data/golden/      60 labelled tickets and the labelling guide
 data/knowledge_base/  articles, standard fixes, calibration queries
 docs/             project scope and decision log
@@ -141,7 +142,8 @@ tests/            unit, integration, fault-injection, and opt-in live tests
 
 - Python 3.12
 - Docker Desktop
-- An OpenAI API key for extraction and embeddings, **or** [Ollama](https://ollama.com) with `llama3.1:8b` pulled to run the demo without one
+- Node.js 20+ for the demo page
+- An OpenAI API key for extraction and embeddings, **or** [Ollama](https://ollama.com) with `llama3.1:8b` pulled to run the pipeline without one. The demo page needs neither.
 
 ### Setup
 
@@ -182,10 +184,24 @@ python scripts/seed_qdrant.py
 ### Demo app
 
 ```bash
-streamlit run dashboard/app.py
+npm install --prefix web
 ```
 
-Three pages: the idea in plain language, a step-by-step walkthrough of one request running live on the local Ollama model, and trends across an evaluation run.
+```bash
+npm run dev --prefix web
+```
+
+Opens at `http://localhost:5173`. A single page that replays a request through
+the four steps: the message arrives, the fields are read out of it, the eight
+rules are checked one at a time, the reason is recorded, and only then is the
+action carried out. Eight real requests are included, four English and four
+German, covering all eight per-ticket actions.
+
+The replay needs nothing running: no database, no model, no API key. The
+tickets and every rule result in it are generated from the decision engine
+itself by `python scripts/build_demo_data.py`, so what the page shows cannot
+drift from what the code does. Re-run that script after changing the rules or
+the thresholds.
 
 ### API
 
