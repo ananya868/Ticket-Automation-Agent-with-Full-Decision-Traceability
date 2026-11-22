@@ -21,11 +21,11 @@ redis>=5.2.1
 # Resilience
 tenacity>=9.0.0
 
-# Serving and UI
+# Serving
+# The demo page is a separate front end under web/ with its own
+# dependencies, so nothing UI-related is needed here.
 fastapi>=0.115.6
 uvicorn[standard]>=0.34.0
-streamlit>=1.41.0
-pandas>=2.2.3
 
 # Observability
 langfuse>=2.57.0

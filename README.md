@@ -127,7 +127,6 @@ src/ticket_agent/
   evaluation/     golden set loader, scoring rules, evaluation runner
   api/            FastAPI app
 web/              the demo page (React, Vite, Tailwind, Motion)
-dashboard/        the earlier Streamlit demo, superseded by web/
 data/golden/      60 labelled tickets and the labelling guide
 data/knowledge_base/  articles, standard fixes, calibration queries
 docs/             project scope and decision log
