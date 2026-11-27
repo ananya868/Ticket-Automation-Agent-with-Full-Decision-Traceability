@@ -229,3 +229,6 @@ web/tsconfig.tsbuildinfo
 # the web app's own source folder, which would commit a repo that cannot
 # build. Put it back.
 !web/src/lib/
+
+# The demo video renders into build/, which the packaging section above
+# already ignores. Recorded here so nobody adds a second rule for it.

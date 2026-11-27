@@ -62,11 +62,24 @@ const SCREEN_STAGE: Record<Screen, number> = {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export default function Flow({ tickets }: { tickets: Ticket[] }) {
-  const [index, setIndex] = useState(0);
-  const [beat, setBeat] = useState(0);
-  const [started, setStarted] = useState(false);
+export default function Flow({
+  tickets,
+  drive,
+}: {
+  tickets: Ticket[];
+  /** Set only while recording: the frame to render, chosen by the director. */
+  drive?: { ticket: number; beat: number } | null;
+}) {
+  const [ownIndex, setIndex] = useState(0);
+  const [ownBeat, setBeat] = useState(0);
+  const [ownStarted, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
+
+  /* In video mode the recorder owns the clock, so the component renders the
+     frame it is handed and runs no timer of its own. */
+  const index = drive ? drive.ticket : ownIndex;
+  const beat = drive ? drive.beat : ownBeat;
+  const started = drive ? true : ownStarted;
 
   const ticket = tickets[index];
   const screen = screenOf(beat);
@@ -74,10 +87,10 @@ export default function Flow({ tickets }: { tickets: Ticket[] }) {
   const done = beat >= B_DONE;
 
   useEffect(() => {
-    if (!playing || beat >= B_DONE) return;
+    if (drive || !playing || beat >= B_DONE) return;
     const id = window.setTimeout(() => setBeat((b) => b + 1), beatMs(beat));
     return () => window.clearTimeout(id);
-  }, [playing, beat]);
+  }, [drive, playing, beat]);
 
   useEffect(() => {
     if (done) setPlaying(false);
@@ -119,7 +132,7 @@ export default function Flow({ tickets }: { tickets: Ticket[] }) {
     <section
       id="flow"
       ref={stageRef}
-      className="relative mx-auto flex w-full max-w-6xl flex-col justify-center overflow-hidden px-5 py-12 sm:px-8 lg:min-h-screen lg:pb-10 lg:pt-20"
+      className="relative mx-auto flex w-full max-w-6xl flex-col justify-center overflow-hidden px-5 py-12 sm:px-8 lg:min-h-screen lg:pb-8 lg:pt-20"
     >
       <div
         className="wash pointer-events-none absolute -right-32 top-1/4 -z-10 size-[560px] rounded-full"
@@ -132,14 +145,14 @@ export default function Flow({ tickets }: { tickets: Ticket[] }) {
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Eyebrow>Watch it work</Eyebrow>
-          <h2 className="mt-2.5 text-[28px] font-bold leading-tight tracking-tight text-head sm:text-4xl">
-            One request, start to finish
-          </h2>
+          <Eyebrow>Built for the EU AI Act transparency rules</Eyebrow>
+          <h1 className="mt-2.5 max-w-2xl text-[24px] font-bold leading-tight tracking-tight text-head sm:text-[30px]">
+            An AI agent that sorts IT helpdesk tickets and records why.
+          </h1>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-mist-400">
-          Replayed from the real decision engine. Press play and watch it
-          happen, rule by rule.
+        <p className="max-w-xs text-sm leading-relaxed text-mist-400">
+          Press play and watch one real request go through, rule by rule.
+          Replayed from the actual decision engine.
         </p>
       </div>
 
@@ -149,7 +162,7 @@ export default function Flow({ tickets }: { tickets: Ticket[] }) {
           never grows and nothing moves out from under the viewer. */}
       {/* Tall enough on a phone that all eight rules are visible at once,
           and fluid on a laptop so the whole run still fits one screen. */}
-      <div className="relative mt-3 h-[550px] overflow-hidden rounded-3xl edge glass shadow-lift sm:h-[460px] lg:h-[clamp(370px,42vh,440px)]">
+      <div className="relative mt-3 h-[600px] overflow-hidden rounded-3xl edge glass shadow-lift sm:h-[500px] lg:h-[clamp(395px,44vh,460px)]">
         <AnimatePresence mode="wait">
           {!started ? (
             <Screenly key="idle">
@@ -183,21 +196,26 @@ export default function Flow({ tickets }: { tickets: Ticket[] }) {
         </AnimatePresence>
       </div>
 
-      <Controls
-        beat={beat}
-        started={started}
-        playing={playing}
-        done={done}
-        onPlay={() => (started ? setPlaying((p) => !p) : run())}
-        onReplay={run}
-        onScrub={(b) => {
-          setStarted(true);
-          setBeat(b);
-          setPlaying(false);
-        }}
-      />
-
-      <Picker tickets={tickets} active={index} onPick={pick} />
+      {/* Nothing to drive in a recording, and a cursor-less play button on
+          screen only reads as something the viewer failed to click. */}
+      {!drive && (
+        <>
+          <Controls
+            beat={beat}
+            started={started}
+            playing={playing}
+            done={done}
+            onPlay={() => (started ? setPlaying((p) => !p) : run())}
+            onReplay={run}
+            onScrub={(b) => {
+              setStarted(true);
+              setBeat(b);
+              setPlaying(false);
+            }}
+          />
+          <Picker tickets={tickets} active={index} onPick={pick} />
+        </>
+      )}
     </section>
   );
 }
@@ -313,7 +331,7 @@ function ScreenTitle({ kicker, title }: { kicker: string; title: string }) {
 function RequestBubble({ ticket, big }: { ticket: Ticket; big?: boolean }) {
   const lang = LANGUAGE_LABEL[ticket.extracted.language];
   return (
-    <div className="rounded-2xl edge bg-ink-800/70 p-4">
+    <div data-v="request" className="rounded-2xl edge bg-ink-800/70 p-4">
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-mist-400">
         <span className="grid size-6 place-items-center rounded-full bg-accent-500/20 text-[10px] font-bold text-accent-400">
           {ticket.requester.slice(0, 2).toUpperCase()}
@@ -395,7 +413,7 @@ function Understand({ ticket, shown }: { ticket: Ticket; shown: number }) {
         <span className="text-mist-200">Nothing is decided here.</span>
       </p>
       <div className="flex flex-1 items-center">
-        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+        <div data-v="facts" className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
           {items.map((it, i) => (
             <motion.div
               key={it.k}
@@ -446,9 +464,9 @@ function Rules({
       <ScreenTitle kicker="03" title="Decide" />
       <p className="mb-2 text-[13px] text-mist-400">
         Eight questions, always in the same order. The first{" "}
-        <span className="text-mist-200">yes</span> decides what happens.
+        <span className="text-mist-200">yes</span> decides.
       </p>
-      <div className="flex flex-1 flex-col justify-center gap-1">
+      <div data-v="rules" className="flex flex-1 flex-col justify-center gap-1">
         {ticket.factors.map((f, i) => {
           const asked = i < checked;
           const win = locked && f.deciding;
@@ -456,6 +474,7 @@ function Rules({
           return (
             <motion.div
               key={f.id}
+              data-v={`rule-${f.rank}`}
               animate={{
                 opacity: asked ? 1 : 0.28,
                 backgroundColor: win
@@ -464,7 +483,7 @@ function Rules({
               }}
               transition={{ duration: 0.3 }}
               className={[
-                "flex items-center gap-3 rounded-xl px-3.5 py-1.5",
+                "flex items-center gap-3 rounded-xl px-3.5 py-1",
                 win ? "edge-strong glow-accent" : "edge",
               ].join(" ")}
             >
@@ -521,6 +540,49 @@ function Rules({
           );
         })}
       </div>
+
+      <Evidence ticket={ticket} checked={checked} locked={locked} />
+    </div>
+  );
+}
+
+/** Why the rule just answered the way it did, in the engine's own words.
+ *
+ *  One line at a time rather than a line under all eight: the evidence is the
+ *  interesting part, but eight of them at once does not fit the frame and
+ *  nobody reads them in parallel anyway. The height is fixed so the list
+ *  above never shifts as the text changes.
+ */
+function Evidence({
+  ticket,
+  checked,
+  locked,
+}: {
+  ticket: Ticket;
+  checked: number;
+  locked: boolean;
+}) {
+  const current = locked
+    ? ticket.factors.find((f) => f.deciding)
+    : ticket.factors[checked - 1];
+
+  return (
+    <div className="mt-2 flex h-9 items-center gap-2.5 rounded-lg bg-fill/[0.03] px-3">
+      <AnimatePresence mode="wait">
+        {current && (
+          <motion.p
+            key={current.id}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+            className="truncate text-[11px] leading-snug text-mist-400"
+          >
+            <span className="font-mono text-mist-400/70">{current.rank} ·</span>{" "}
+            {current.evidence}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -536,6 +598,7 @@ function Verdict({ ticket, firedCount }: { ticket: Ticket; firedCount: number })
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.4, ease }}
+          data-v="verdict"
           className={["rounded-2xl p-5 ring-1", t.bg, t.ring].join(" ")}
         >
           <div className="flex items-center gap-3.5">
@@ -582,9 +645,19 @@ function Verdict({ ticket, firedCount }: { ticket: Ticket; firedCount: number })
               The reason is on record, and nothing has happened yet
             </p>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-mist-400">
-            All eight answers are saved now, including the seven that said no.
-            If this cannot be saved, the agent refuses to act at all.
+
+          {/* Verbatim, not a paraphrase. This is the string the audit table
+              stores, so what the page shows is what an auditor would read. */}
+          <p
+            data-v="record"
+            className="mt-2 rounded-lg bg-ink-950/70 p-2.5 font-mono text-[11px] leading-relaxed text-mist-300"
+          >
+            {d.rationale}
+          </p>
+
+          <p className="mt-1.5 text-[11px] leading-relaxed text-mist-400">
+            Saved with all eight answers, the evidence behind each, and what
+            was retrieved. If it cannot be saved, the agent does not act.
           </p>
         </motion.div>
       </div>

@@ -1,8 +1,15 @@
-import Hero from "./components/Hero";
+import { useEffect, useState } from "react";
 import Flow from "./components/Flow";
 import Proof from "./components/Proof";
 import data from "./data/demo.json";
 import type { DemoData } from "./types";
+import {
+  ZOOM_MS,
+  director,
+  registerDemoApi,
+  videoMode,
+  type Frame,
+} from "./video/director";
 
 const demo = data as DemoData;
 
@@ -16,12 +23,43 @@ const STACK = [
 ];
 
 export default function App() {
+  const recording = videoMode();
+  const [frame, setFrame] = useState<Frame | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+    registerDemoApi();
+    return director.subscribe(setFrame);
+  }, [recording]);
+
   return (
-    <div className="relative min-h-screen">
+    <div
+      className="relative min-h-screen"
+      /* The camera is a transform on the page itself, so the browser keeps
+         re-rendering text at full resolution instead of us enlarging pixels
+         after the fact. */
+      style={
+        recording
+          ? {
+              transformOrigin: "0 0",
+              transform: frame?.transform ?? "none",
+              transition: `transform ${ZOOM_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`,
+            }
+          : undefined
+      }
+    >
       <Nav />
       <main>
-        <Hero metrics={demo.metrics} />
-        <Flow tickets={demo.tickets} />
+        {/* The run is the landing page: someone arriving sees the thing
+            working, not a pitch about it. */}
+        <Flow
+          tickets={demo.tickets}
+          drive={
+            recording && frame
+              ? { ticket: frame.ticket, beat: frame.beat }
+              : null
+          }
+        />
         <Proof metrics={demo.metrics} />
       </main>
       <Footer />
@@ -44,19 +82,15 @@ function Nav() {
             Ticket Agent
           </span>
         </a>
-        <nav className="ml-auto hidden items-center gap-1 rounded-full edge glass px-2 py-1.5 sm:flex">
-          {[
-            ["Watch it work", "#flow"],
-            ["Why it is different", "#proof"],
-          ].map(([label, href]) => (
-            <a
-              key={href}
-              href={href}
-              className="rounded-full px-3.5 py-1.5 text-sm text-mist-300 transition hover:bg-fill/[0.06] hover:text-head"
-            >
-              {label}
-            </a>
-          ))}
+        {/* The run is already on screen, so the only place worth linking to
+            is the evidence behind it. */}
+        <nav className="ml-auto hidden rounded-full edge glass px-2 py-1.5 sm:flex">
+          <a
+            href="#proof"
+            className="rounded-full px-3.5 py-1.5 text-sm text-mist-300 transition hover:bg-fill/[0.06] hover:text-head"
+          >
+            Why it is different
+          </a>
         </nav>
       </div>
     </header>
