@@ -4,7 +4,8 @@ An AI agent for an internal IT helpdesk. It reads incoming tickets in German or 
 
 ![Python](https://img.shields.io/badge/python-3.12-blue) ![LangGraph](https://img.shields.io/badge/LangGraph-4_node_pipeline-2a78d6) ![Tests](https://img.shields.io/badge/tests-300%2B-1baf7a)
 
-[https://github.com/user-attachments/assets/5d2a0e5c-632b-44a6-86e0-1dfbefc67516](https://github.com/user-attachments/assets/5d2a0e5c-632b-44a6-86e0-1dfbefc67516)
+https://github.com/user-attachments/assets/5d2a0e5c-632b-44a6-86e0-1dfbefc67516
+
 ---
 
 ## Why this project exists
